@@ -19,7 +19,6 @@ import ArticleInfo from './components/ArticleInfo'
 import BlogArchiveItem from './components/BlogArchiveItem'
 import CONFIG from './config'
 import { Style } from './style'
-import { VisitStatsProvider } from '@/components/VisitStats'
 
 const AlgoliaSearchModal = dynamic(
   () => import('@/components/AlgoliaSearchModal'),
@@ -71,79 +70,77 @@ const LayoutBase = props => {
   )
 
   return (
-    <VisitStatsProvider post={props.post}>
-      <ThemeGlobalSimple.Provider value={{ searchModal }}>
+    <ThemeGlobalSimple.Provider value={{ searchModal }}>
+      <div
+        id='theme-simple'
+        data-grouped-home={props.homeSections ? '' : undefined}
+        data-reading-post={isReading ? '' : undefined}
+        data-lite={isLiteMode || undefined}
+        className={`${siteConfig('FONT_STYLE')} min-h-screen flex flex-col dark:text-gray-300  bg-white dark:bg-black scroll-smooth`}
+      >
+        <Style />
+        {onLoading && <div role='progressbar' aria-label='正在载入页面' className='journal-route-progress' />}
+
+        {siteConfig('SIMPLE_TOP_BAR', null, CONFIG) && <TopBar {...props} />}
+
+        {/* 顶部LOGO */}
+        <Header
+          {...props}
+          lite={isLiteMode}
+          compact={compact}
+        />
+
+        {/* 导航栏 */}
+        <NavBar {...props} />
+
+        {/* 主体 */}
         <div
-          id='theme-simple'
-          data-grouped-home={props.homeSections ? '' : undefined}
-          data-reading-post={isReading ? '' : undefined}
-          data-lite={isLiteMode || undefined}
-          className={`${siteConfig('FONT_STYLE')} min-h-screen flex flex-col dark:text-gray-300  bg-white dark:bg-black scroll-smooth`}
+          id='container-wrapper'
+          className={
+            (JSON.parse(siteConfig('LAYOUT_SIDEBAR_REVERSE'))
+              ? 'flex-row-reverse'
+              : '') +
+            ' w-full flex-1 flex items-start max-w-9/10 mx-auto pt-12'
+          }
         >
-          <Style />
-          {onLoading && <div role='progressbar' aria-label='正在载入页面' className='journal-route-progress' />}
+          <div id='container-inner' className='w-full flex-grow min-h-fit'>
+            <Transition
+              show={!onLoading}
+              enter='transition-opacity ease-out duration-200'
+              enterFrom='opacity-0'
+              enterTo='opacity-100'
+              leave='transition-opacity ease-in duration-150'
+              leaveFrom='opacity-100'
+              leaveTo='opacity-0'
+              unmount={false}
+            >
+              {slotTop}
 
-          {siteConfig('SIMPLE_TOP_BAR', null, CONFIG) && <TopBar {...props} />}
+              {children}
+            </Transition>
+            <AdSlot type='native' />
+          </div>
 
-          {/* 顶部LOGO */}
-          <Header
-            {...props}
-            lite={isLiteMode}
-            compact={compact}
-          />
-
-          {/* 导航栏 */}
-          <NavBar {...props} />
-
-          {/* 主体 */}
-          <div
-            id='container-wrapper'
-            className={
-              (JSON.parse(siteConfig('LAYOUT_SIDEBAR_REVERSE'))
-                ? 'flex-row-reverse'
-                : '') +
-              ' w-full flex-1 flex items-start max-w-9/10 mx-auto pt-12'
-            }
-          >
-            <div id='container-inner' className='w-full flex-grow min-h-fit'>
-              <Transition
-                show={!onLoading}
-                enter='transition-opacity ease-out duration-200'
-                enterFrom='opacity-0'
-                enterTo='opacity-100'
-                leave='transition-opacity ease-in duration-150'
-                leaveFrom='opacity-100'
-                leaveTo='opacity-0'
-                unmount={false}
-              >
-                {slotTop}
-
-                {children}
-              </Transition>
-              <AdSlot type='native' />
+          {fullWidth || props.homeSections || compact ? null : (
+            <div
+              id='right-sidebar'
+              className='hidden xl:block flex-none sticky top-8 w-96 border-l dark:border-gray-800 pl-12 border-gray-100'
+            >
+              <SideBar {...props} />
             </div>
-
-            {fullWidth || props.homeSections || compact ? null : (
-              <div
-                id='right-sidebar'
-                className='hidden xl:block flex-none sticky top-8 w-96 border-l dark:border-gray-800 pl-12 border-gray-100'
-              >
-                <SideBar {...props} />
-              </div>
-            )}
-          </div>
-
-          <div className='fixed right-4 bottom-4 z-20'>
-            <JumpToTopButton />
-          </div>
-
-          {/* 搜索框 */}
-          <AlgoliaSearchModal cRef={searchModal} {...props} />
-
-          <Footer {...props} />
+          )}
         </div>
-      </ThemeGlobalSimple.Provider>
-    </VisitStatsProvider>
+
+        <div className='fixed right-4 bottom-4 z-20'>
+          <JumpToTopButton />
+        </div>
+
+        {/* 搜索框 */}
+        <AlgoliaSearchModal cRef={searchModal} {...props} />
+
+        <Footer {...props} />
+      </div>
+    </ThemeGlobalSimple.Provider>
   )
 }
 

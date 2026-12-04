@@ -1,59 +1,40 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/router'
-import Link from 'next/link'
-import { siteConfig } from '@/lib/config'
 import styles from '@/styles/VisitStats.module.css'
-import VisitBehaviorTracker from './VisitBehaviorTracker'
 
-const VisitStatsContext = createContext({ status: 'loading', stats: null })
 const VISITOR_KEY = 'noginogi:visitor:v1'
-const CACHE_PREFIX = 'noginogi:visit-stats-cache:v1:'
+const CACHE_PREFIX = 'noginogi:article-views:v1:'
 const CACHE_TTL = 5 * 60 * 1000
 const pending = new Map()
 let memoryVisitorId
 
-function validStats(stats, postId) {
-  if (!stats || typeof stats !== 'object') return false
-  const fields = ['siteViews', 'siteVisitors', 'todayViews', 'todayVisitors']
-  if (postId) fields.push('articleViews')
-  return fields.every(
-    field => Number.isSafeInteger(stats[field]) && stats[field] >= 0
-  )
+function isViewCount(value) {
+  return Number.isSafeInteger(value) && value >= 0
 }
 
-function shanghaiDay(now) {
-  return new Date(now + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
-}
-
-function readCachedStats(key, postId) {
+function readCachedCount(postId) {
   try {
-    const entry = JSON.parse(sessionStorage.getItem(CACHE_PREFIX + key))
+    const entry = JSON.parse(sessionStorage.getItem(CACHE_PREFIX + postId))
     const now = Date.now()
     if (
       entry &&
       Number.isFinite(entry.savedAt) &&
       now >= entry.savedAt &&
       now - entry.savedAt < CACHE_TTL &&
-      entry.day === shanghaiDay(now) &&
-      validStats(entry.stats, postId)
+      isViewCount(entry.count)
     )
-      return entry.stats
+      return entry.count
   } catch {
     /* 存储被禁用或缓存损坏时，照常向服务端查询。 */
   }
   return null
 }
 
-function saveCachedStats(key, stats) {
+function saveCachedCount(postId, count) {
   try {
-    const now = Date.now()
     sessionStorage.setItem(
-      CACHE_PREFIX + key,
-      JSON.stringify({
-        savedAt: now,
-        day: stats.day || shanghaiDay(now),
-        stats
-      })
+      CACHE_PREFIX + postId,
+      JSON.stringify({ savedAt: Date.now(), count })
     )
   } catch {
     /* 缓存只改善显示速度，不参与计数或访客去重。 */
@@ -83,99 +64,31 @@ function getVisitorId() {
   return memoryVisitorId
 }
 
-function fetchStats(path, postId, readOnly = false) {
-  const key = `${readOnly ? 'read' : 'write'}:${path}:${postId || ''}`
-  if (pending.has(key)) return pending.get(key)
+function recordView(postId) {
+  if (pending.has(postId)) return pending.get(postId)
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 6000)
-  const url = readOnly
-    ? `/api/visit-stats?postId=${encodeURIComponent(postId || '')}`
-    : '/api/visit-stats'
-  const promise = fetch(url, {
-    method: readOnly ? 'GET' : 'POST',
+  const promise = fetch('/api/visit-stats', {
+    method: 'POST',
     credentials: 'same-origin',
-    ...(readOnly
-      ? {}
-      : {
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path, postId, visitorId: getVisitorId() })
-        }),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ postId, visitorId: getVisitorId() }),
     signal: controller.signal
   })
     .then(async response => {
       if (!response.ok) throw new Error('statistics_unavailable')
-      const stats = await response.json()
-      if (!validStats(stats, postId)) {
+      const { articleViews } = await response.json()
+      if (!isViewCount(articleViews)) {
         throw new Error('statistics_unavailable')
       }
-      return stats
+      return articleViews
     })
     .finally(() => {
       clearTimeout(timeout)
-      pending.delete(key)
+      pending.delete(postId)
     })
-  pending.set(key, promise)
+  pending.set(postId, promise)
   return promise
-}
-
-export function VisitStatsProvider({ post, children }) {
-  const router = useRouter()
-  const enabled = siteConfig('ANALYTICS_SELF_HOSTED_ENABLE', false)
-  const path =
-    (router.asPath || '/').split(/[?#]/)[0].replace(/\/+$/, '') || '/'
-  const postId = post?.type === 'Post' ? post.id : null
-  const key = `${path}:${postId || ''}`
-  const [state, setState] = useState({
-    key: '',
-    status: 'loading',
-    stats: null
-  })
-
-  useEffect(() => {
-    if (!enabled || !router.isReady) return
-    let cancelled = false
-    let receivedLatest = false
-    // 缓存仅用于先显示最近的真实数字；每次进入页面仍请求最新计数。
-    const cached = readCachedStats(key, postId)
-    setState({ key, status: cached ? 'ready' : 'loading', stats: cached })
-    // 首次打开也先读取已保存的数字；只读请求不增加浏览次数。
-    if (!cached)
-      fetchStats(path, postId, true).then(
-        stats => {
-          if (!cancelled && !receivedLatest) {
-            saveCachedStats(key, stats)
-            setState({ key, status: 'ready', stats })
-          }
-        },
-        () => {
-          /* 只读请求失败时等待计数请求，不覆盖后续真实结果。 */
-        }
-      )
-    fetchStats(path, postId).then(
-      stats => {
-        receivedLatest = true
-        saveCachedStats(key, stats)
-        if (!cancelled) setState({ key, status: 'ready', stats })
-      },
-      () => {
-        receivedLatest = true
-        if (!cancelled) setState({ key, status: 'error', stats: null })
-      }
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [enabled, router.isReady, path, postId, key])
-
-  const value = state.key === key ? state : { status: 'loading', stats: null }
-  return (
-    <VisitStatsContext.Provider value={value}>
-      {enabled && router.isReady && (
-        <VisitBehaviorTracker path={path} postId={postId} title={post?.title} />
-      )}
-      {children}
-    </VisitStatsContext.Provider>
-  )
 }
 
 function FlipNumber({ value }) {
@@ -253,22 +166,36 @@ function FlipNumber({ value }) {
   )
 }
 
-function Count({ value, status }) {
-  return (
-    <span>
-      {status === 'ready' && Number.isSafeInteger(value) ? (
-        <FlipNumber value={value} />
-      ) : status === 'loading' ? (
-        '…'
-      ) : (
-        '暂不可用'
-      )}
-    </span>
-  )
-}
+export function ArticleViewCount({ postId }) {
+  const { isReady } = useRouter()
+  const [state, setState] = useState(null)
 
-export function ArticleViewCount() {
-  const { status, stats } = useContext(VisitStatsContext)
+  useEffect(() => {
+    if (!isReady || !postId) return
+    let cancelled = false
+    const cached = readCachedCount(postId)
+    setState({
+      postId,
+      status: cached === null ? 'loading' : 'ready',
+      count: cached
+    })
+    recordView(postId).then(
+      count => {
+        if (cancelled) return
+        saveCachedCount(postId, count)
+        setState({ postId, status: 'ready', count })
+      },
+      () => {
+        if (!cancelled) setState({ postId, status: 'error' })
+      }
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [isReady, postId])
+
+  if (!postId) return null
+  const current = state?.postId === postId ? state : null
   return (
     <span
       className='font-light mr-2 whitespace-nowrap'
@@ -276,54 +203,19 @@ export function ArticleViewCount() {
       aria-live='polite'
     >
       <i className='mr-1 fas fa-eye' aria-hidden='true' />
-      {status === 'error' ? (
+      {current?.status === 'error' ? (
         '浏览次数暂不可用'
       ) : (
         <>
-          浏览 <Count value={stats?.articleViews} status={status} /> 次
+          浏览{' '}
+          {current?.status === 'ready' ? (
+            <FlipNumber value={current.count} />
+          ) : (
+            '…'
+          )}{' '}
+          次
         </>
       )}
     </span>
-  )
-}
-
-export function SiteVisitStats() {
-  const { status, stats } = useContext(VisitStatsContext)
-  if (!siteConfig('ANALYTICS_SELF_HOSTED_ENABLE', false)) return null
-  if (status !== 'ready') {
-    return (
-      <div
-        className='text-center text-xs pt-3'
-        data-testid='site-visit-stats'
-        aria-live='polite'
-      >
-        访客统计：{status === 'loading' ? '加载中…' : '暂不可用'}
-      </div>
-    )
-  }
-  return (
-    <div
-      className='text-center text-xs pt-3 flex flex-wrap justify-center gap-x-4 gap-y-1'
-      data-testid='site-visit-stats'
-      aria-live='polite'
-    >
-      <span>
-        今日访客 <Count value={stats.todayVisitors} status={status} />
-      </span>
-      <span>
-        累计访客 <Count value={stats.siteVisitors} status={status} />
-      </span>
-      <span>
-        总浏览 <Count value={stats.siteViews} status={status} />
-      </span>
-      {process.env.NEXT_PUBLIC_VISIT_ANALYTICS_ENABLE === 'true' && (
-        <Link
-          href='/privacy/analytics'
-          className='underline opacity-70 hover:opacity-100'
-        >
-          统计说明
-        </Link>
-      )}
-    </div>
   )
 }

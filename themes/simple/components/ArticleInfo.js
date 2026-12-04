@@ -46,14 +46,15 @@ export default function ArticleInfo({ post }) {
               #{tag}
             </SmartLink>
           ))}
-          {siteConfig('ANALYTICS_SELF_HOSTED_ENABLE', false) ? (
-            <ArticleViewCount />
-          ) : (
-            <span className='hidden busuanzi_container_page_pv'>
-              <i className='fas fa-eye' aria-hidden='true' />{' '}
-              <span className='busuanzi_value_page_pv' />
-            </span>
-          )}
+          {post.type === 'Post' &&
+            (siteConfig('ANALYTICS_SELF_HOSTED_ENABLE', false) ? (
+              <ArticleViewCount postId={post.id} />
+            ) : (
+              <span className='hidden busuanzi_container_page_pv'>
+                <i className='fas fa-eye' aria-hidden='true' />{' '}
+                <span className='busuanzi_value_page_pv' />
+              </span>
+            ))}
         </div>
       )}
     </header>

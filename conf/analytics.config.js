@@ -3,7 +3,7 @@
  */
 module.exports = {
   ANALYTICS_SELF_HOSTED_ENABLE:
-    process.env.NEXT_PUBLIC_ANALYTICS_SELF_HOSTED_ENABLE ?? false, // 独立统计：Simple 文章计数和页脚访客统计；需配置服务端 MongoDB
+    process.env.NEXT_PUBLIC_ANALYTICS_SELF_HOSTED_ENABLE ?? false, // Simple 文章浏览计数，使用服务端 MongoDB
   ANALYTICS_VERCEL: process.env.NEXT_PUBLIC_ANALYTICS_VERCEL || false, // vercel自带的统计 https://vercel.com/docs/concepts/analytics/quickstart https://github.com/tangly1024/NotionNext/issues/897
   ANALYTICS_BUSUANZI_ENABLE:
     process.env.NEXT_PUBLIC_ANALYTICS_BUSUANZI_ENABLE || true, // 展示网站阅读量、访问数 see http://busuanzi.ibruce.info/

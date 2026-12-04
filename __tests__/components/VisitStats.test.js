@@ -1,149 +1,129 @@
-import { render, screen, waitFor } from '@testing-library/react'
-import {
-  ArticleViewCount,
-  SiteVisitStats,
-  VisitStatsProvider
-} from '@/components/VisitStats'
-import { siteConfig } from '@/lib/config'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import { ArticleViewCount } from '@/components/VisitStats'
 import { useRouter } from 'next/router'
 
-jest.mock('@/lib/config', () => ({ siteConfig: jest.fn() }))
 jest.mock('next/router', () => ({ useRouter: jest.fn() }))
-const article = { id: '3bc5bc0b-8896-8057-bb4a-f741c7687f68', type: 'Post' }
-const stats = {
-  articleViews: 123,
-  siteViews: 345,
-  siteVisitors: 67,
-  todayViews: 8,
-  todayVisitors: 4
-}
+
+const postId = '3bc5bc0b-8896-8057-bb4a-f741c7687f68'
+const visitorId = '11223344-5566-7788-9900-aabbccddeeff'
 const savedFetch = global.fetch
-const content = post => (
-  <VisitStatsProvider post={post}>
-    <ArticleViewCount />
-    <SiteVisitStats />
-  </VisitStatsProvider>
-)
+const countResponse = count => ({
+  ok: true,
+  json: async () => ({ articleViews: count })
+})
+const cacheKey = 'noginogi:article-views:v1:' + postId
 
 beforeEach(() => {
   sessionStorage.clear()
-  siteConfig.mockReturnValue(true)
-  useRouter.mockReturnValue({ asPath: '/article/20260814', isReady: true })
-  global.fetch = jest
-    .fn()
-    .mockResolvedValue({ ok: true, json: () => Promise.resolve(stats) })
+  useRouter.mockReturnValue({ asPath: '/article/example', isReady: true })
+  global.fetch = jest.fn().mockResolvedValue(countResponse(123))
   Object.defineProperty(global.crypto, 'randomUUID', {
     configurable: true,
-    value: () => '11223344-5566-7788-9900-aabbccddeeff'
+    value: () => visitorId
   })
 })
+
 afterAll(() => {
   global.fetch = savedFetch
 })
 
-test('shares read and count requests between article and footer and displays real counts', async () => {
-  render(content(article))
+test('records an article with one request and displays the saved count', async () => {
+  render(<ArticleViewCount postId={postId} />)
   await waitFor(() =>
     expect(screen.getByTestId('article-view-count')).toHaveTextContent('123')
   )
-  expect(screen.getByTestId('site-visit-stats')).toHaveTextContent('今日访客 4')
-  expect(screen.getByTestId('site-visit-stats')).toHaveTextContent(
-    '累计访客 67'
+  expect(global.fetch).toHaveBeenCalledTimes(1)
+  expect(global.fetch).toHaveBeenCalledWith(
+    '/api/visit-stats',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ postId, visitorId })
+    })
   )
-  expect(global.fetch).toHaveBeenCalledTimes(2)
-  const writes = global.fetch.mock.calls.filter(
-    ([, options]) => options.method === 'POST'
-  )
-  expect(writes).toHaveLength(1)
-  expect(JSON.parse(writes[0][1].body)).toMatchObject({
-    postId: article.id,
-    path: '/article/20260814'
-  })
 })
+
 test('does not count theme queries or anchor changes as a new visit', async () => {
-  const view = render(content(article))
+  const view = render(<ArticleViewCount postId={postId} />)
   await waitFor(() =>
     expect(screen.getByTestId('article-view-count')).toHaveTextContent('123')
   )
   useRouter.mockReturnValue({
-    asPath: '/article/20260814?theme=simple#heading',
+    asPath: '/article/example?theme=simple#heading',
     isReady: true
   })
-  view.rerender(content(article))
-  expect(global.fetch).toHaveBeenCalledTimes(2)
+  view.rerender(<ArticleViewCount postId={postId} />)
+  expect(global.fetch).toHaveBeenCalledTimes(1)
 })
-test('does not send tracking requests when disabled', () => {
-  siteConfig.mockReturnValue(false)
-  render(content(article))
+
+test('skips counting until an article and router are ready', async () => {
+  const view = render(<ArticleViewCount />)
+  expect(screen.queryByTestId('article-view-count')).not.toBeInTheDocument()
   expect(global.fetch).not.toHaveBeenCalled()
-  expect(screen.queryByTestId('site-visit-stats')).not.toBeInTheDocument()
+
+  useRouter.mockReturnValue({ isReady: false })
+  view.rerender(<ArticleViewCount postId={postId} />)
+  expect(global.fetch).not.toHaveBeenCalled()
+
+  useRouter.mockReturnValue({ isReady: true })
+  view.rerender(<ArticleViewCount postId={postId} />)
+  await waitFor(() =>
+    expect(screen.getByTestId('article-view-count')).toHaveTextContent('123')
+  )
+  expect(global.fetch).toHaveBeenCalledTimes(1)
 })
+
 test('shows unavailable on failure and keeps the region visible', async () => {
   global.fetch.mockRejectedValue(new Error('offline'))
-  render(content(article))
+  render(<ArticleViewCount postId={postId} />)
   await waitFor(() =>
     expect(screen.getByTestId('article-view-count')).toHaveTextContent(
-      '暂不可用'
+      '浏览次数暂不可用'
     )
   )
   expect(screen.getByTestId('article-view-count')).toBeVisible()
-  expect(screen.getByTestId('site-visit-stats')).toHaveTextContent('暂不可用')
 })
-test('rejects malformed counts instead of showing zero', async () => {
-  global.fetch.mockResolvedValue({
-    ok: true,
-    json: () => Promise.resolve({ ...stats, articleViews: null })
-  })
-  render(content(article))
-  await waitFor(() =>
-    expect(screen.getByTestId('article-view-count')).toHaveTextContent(
-      '暂不可用'
+
+test.each([null, -1, '123'])(
+  'reports an invalid count of %s as unavailable',
+  async count => {
+    global.fetch.mockResolvedValue(countResponse(count))
+    render(<ArticleViewCount postId={postId} />)
+    await waitFor(() =>
+      expect(screen.getByTestId('article-view-count')).toHaveTextContent(
+        '浏览次数暂不可用'
+      )
     )
-  )
-})
+  }
+)
+
 test('ignores an old response after navigating to another article', async () => {
-  let resolveOld
+  let completeOld
   global.fetch.mockImplementationOnce(
     () =>
       new Promise(resolve => {
-        resolveOld = resolve
+        completeOld = resolve
       })
   )
-  const view = render(content(article))
-  useRouter.mockReturnValue({ asPath: '/article/other', isReady: true })
+  const view = render(<ArticleViewCount postId={postId} />)
   view.rerender(
-    content({ ...article, id: '11223344-5566-7788-9900-aabbccddeeff' })
+    <ArticleViewCount postId='8815bc0b-8896-8057-bb4a-f741c7687f68' />
   )
   await waitFor(() =>
     expect(screen.getByTestId('article-view-count')).toHaveTextContent('123')
   )
-  resolveOld({
-    ok: true,
-    json: () => Promise.resolve({ ...stats, articleViews: 999 })
-  })
-  await waitFor(() =>
-    expect(screen.getByTestId('article-view-count')).not.toHaveTextContent(
-      '999'
-    )
-  )
+  await act(async () => completeOld(countResponse(999)))
+  expect(screen.getByTestId('article-view-count')).toHaveTextContent('123')
 })
 
-const cacheKey = `noginogi:visit-stats-cache:v1:/article/20260814:${article.id}`
-function cacheStats(overrides = {}) {
-  const now = Date.now()
+function cacheCount(overrides = {}) {
   sessionStorage.setItem(
     cacheKey,
-    JSON.stringify({
-      savedAt: now,
-      day: new Date(now + 8 * 60 * 60 * 1000).toISOString().slice(0, 10),
-      stats,
-      ...overrides
-    })
+    JSON.stringify({ savedAt: Date.now(), count: 123, ...overrides })
   )
 }
 
-test('displays saved counts while requesting the latest counts', async () => {
-  cacheStats()
+test('displays saved counts while recording a view', async () => {
+  cacheCount()
   let complete
   global.fetch.mockImplementationOnce(
     () =>
@@ -151,13 +131,10 @@ test('displays saved counts while requesting the latest counts', async () => {
         complete = resolve
       })
   )
-  render(content(article))
+  render(<ArticleViewCount postId={postId} />)
   expect(screen.getByTestId('article-view-count')).toHaveTextContent('123')
   expect(global.fetch).toHaveBeenCalledTimes(1)
-  complete({
-    ok: true,
-    json: () => Promise.resolve({ ...stats, articleViews: 124 })
-  })
+  complete(countResponse(124))
   await waitFor(() =>
     expect(screen.getByTestId('article-view-count')).toHaveTextContent('124')
   )
@@ -166,97 +143,28 @@ test('displays saved counts while requesting the latest counts', async () => {
       .getByTestId('article-view-count')
       .querySelectorAll('[data-flipping="true"]')
   ).toHaveLength(1)
-  expect(JSON.parse(sessionStorage.getItem(cacheKey)).stats.articleViews).toBe(
-    124
-  )
+  expect(JSON.parse(sessionStorage.getItem(cacheKey)).count).toBe(124)
 })
 
 test.each([
   ['expired', { savedAt: Date.now() - 300001 }],
-  ['previous day', { day: '2026-01-01' }],
-  ['invalid counts', { stats: { ...stats, articleViews: null } }]
+  ['invalid', { count: null }]
 ])('ignores %s cached counts', async (_, entry) => {
-  cacheStats(entry)
-  let complete
-  global.fetch.mockImplementationOnce(
-    () =>
-      new Promise(resolve => {
-        complete = resolve
-      })
-  )
-  render(content(article))
+  cacheCount(entry)
+  render(<ArticleViewCount postId={postId} />)
   expect(screen.getByTestId('article-view-count')).toHaveTextContent('…')
-  complete({ ok: true, json: () => Promise.resolve(stats) })
   await waitFor(() =>
     expect(screen.getByTestId('article-view-count')).toHaveTextContent('123')
   )
 })
 
-test('reports a failed refresh instead of presenting cached counts as live', async () => {
-  cacheStats()
+test('reports a failed refresh instead of presenting a cached count as live', async () => {
+  cacheCount()
   global.fetch.mockRejectedValue(new Error('offline'))
-  render(content(article))
+  render(<ArticleViewCount postId={postId} />)
   await waitFor(() =>
     expect(screen.getByTestId('article-view-count')).toHaveTextContent(
-      '暂不可用'
+      '浏览次数暂不可用'
     )
   )
-})
-
-test('shows saved database counts before flipping to the recorded visit', async () => {
-  let read, write
-  global.fetch
-    .mockImplementationOnce(
-      () =>
-        new Promise(resolve => {
-          read = resolve
-        })
-    )
-    .mockImplementationOnce(
-      () =>
-        new Promise(resolve => {
-          write = resolve
-        })
-    )
-  render(content(article))
-  read({
-    ok: true,
-    json: () => Promise.resolve({ ...stats, articleViews: 122 })
-  })
-  await waitFor(() =>
-    expect(screen.getByTestId('article-view-count')).toHaveTextContent('122')
-  )
-  write({ ok: true, json: () => Promise.resolve(stats) })
-  await waitFor(() =>
-    expect(screen.getByTestId('article-view-count')).toHaveTextContent('123')
-  )
-  expect(
-    screen
-      .getByTestId('article-view-count')
-      .querySelectorAll('[data-flipping="true"]')
-  ).toHaveLength(1)
-})
-
-test('does not replace updated counts with a late read response', async () => {
-  let read
-  global.fetch.mockImplementationOnce(
-    () =>
-      new Promise(resolve => {
-        read = resolve
-      })
-  )
-  render(content(article))
-  await waitFor(() =>
-    expect(screen.getByTestId('article-view-count')).toHaveTextContent('123')
-  )
-  read({
-    ok: true,
-    json: () => Promise.resolve({ ...stats, articleViews: 122 })
-  })
-  await waitFor(() =>
-    expect(
-      JSON.parse(sessionStorage.getItem(cacheKey)).stats.articleViews
-    ).toBe(123)
-  )
-  expect(screen.getByTestId('article-view-count')).toHaveTextContent('123')
 })

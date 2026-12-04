@@ -1,9 +1,9 @@
 import {
   isSameOrigin,
   normalizePostId,
-  readVisitStats,
-  recordVisit,
-  validateVisit,
+  readArticleViewCount,
+  recordArticleView,
+  validateArticleVisit,
   VisitStatsError
 } from '@/lib/server/visitStats'
 
@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const postId = normalizePostId(req.query.postId)
-      return res.status(200).json(await readVisitStats(postId))
+      return res.status(200).json(await readArticleViewCount(postId))
     }
     if (!isSameOrigin(req)) {
       return res.status(403).json({ error: 'invalid_origin' })
@@ -28,13 +28,13 @@ export default async function handler(req, res) {
     ) {
       return res.status(415).json({ error: 'invalid_content_type' })
     }
-    const visit = validateVisit(req.body)
+    const visit = validateArticleVisit(req.body)
     const ip = String(
       req.headers['x-forwarded-for'] || req.socket?.remoteAddress || ''
     )
       .split(',')[0]
       .trim()
-    return res.status(200).json(await recordVisit(visit, ip))
+    return res.status(200).json(await recordArticleView(visit, ip))
   } catch (error) {
     if (error instanceof VisitStatsError) {
       if (error.status === 429) res.setHeader('Retry-After', '60')
