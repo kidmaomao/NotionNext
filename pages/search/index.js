@@ -1,6 +1,11 @@
 import BLOG from '@/blog.config'
 import { siteConfig } from '@/lib/config'
-import { fetchGlobalAllData } from '@/lib/db/SiteDataApi'
+import { cleanPostSummaries, fetchGlobalAllData } from '@/lib/db/SiteDataApi'
+import {
+  matchesTitleOrTag,
+  searchableArticles,
+  searchKeyword
+} from '@/lib/site/articleSearch'
 import { DynamicLayout } from '@/themes/theme'
 import { useRouter } from 'next/router'
 
@@ -11,17 +16,10 @@ import { useRouter } from 'next/router'
  */
 const Search = props => {
   const router = useRouter()
-  const value = router.query.s
-  const keyword = (Array.isArray(value) ? value[0] : value)?.trim() || ''
+  const keyword = searchKeyword(router.query.s)
   const term = keyword.toLowerCase()
   const posts = keyword
-    ? (props.posts || []).filter(post =>
-        [post.title, post.summary, post.tags, post.category]
-          .flat()
-          .join(' ')
-          .toLowerCase()
-          .includes(term)
-      )
+    ? props.posts.filter(post => matchesTitleOrTag(post, term))
     : []
 
   const theme = siteConfig('THEME', BLOG.THEME, props.NOTION_CONFIG)
@@ -47,9 +45,7 @@ export async function getStaticProps({ locale }) {
     locale
   })
   const { allPages } = props
-  props.posts = allPages?.filter(
-    page => page.type === 'Post' && page.status === 'Published'
-  )
+  props.posts = cleanPostSummaries(searchableArticles(allPages))
   delete props.allPages
   return {
     props,

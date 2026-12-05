@@ -167,13 +167,30 @@ const LayoutPostList = props => {
   const List = usePages ? BlogListPage : BlogListScroll
   const [textView, changeView] = useArticleView()
   const topicListing = Boolean(props.tag || props.category)
+  const searchKey = `${keyword || ''}:${Boolean(props.searchContent)}`
   return (
     <main className='journal-listing'>
       <BlogPostBar {...props} postCount={postCount} />
       {topicListing && <ArticleViewSwitch textView={textView} onViewChange={changeView} />}
-      {search && <SearchInput key={keyword || ''} keyword={keyword} />}
+      {search && (
+        <SearchInput
+          key={'search-form:' + searchKey}
+          keyword={keyword}
+          searchContent={props.searchContent}
+        />
+      )}
+      {props.searchIncomplete && (
+        <p className='journal-list-empty' role='status'>
+          部分文章正文暂时无法读取，搜索结果可能不完整。
+        </p>
+      )}
       {posts.length > 0 && (
-        <List key={keyword || props.tag || props.category} {...props} postCount={postCount} textView={topicListing && textView} />
+        <List
+          key={search ? 'search-results:' + searchKey : props.tag || props.category}
+          {...props}
+          postCount={postCount}
+          textView={topicListing && textView}
+        />
       )}
       {!posts.length && (!search || keyword) && (
         <p className='journal-list-empty'>没有找到符合条件的文章。</p>
