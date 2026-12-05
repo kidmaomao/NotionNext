@@ -415,6 +415,7 @@ const getSEOMeta = (props, router, locale) => {
       }
     case '/search/[keyword]':
     case '/search/[keyword]/page/[page]':
+    case '/search/[keyword]/content/[[...pagination]]':
       return {
         title: `${keyword || ''}${keyword ? ' | ' : ''}${locale.NAV.SEARCH} | ${siteInfo?.title}`,
         description: TITLE,

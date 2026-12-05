@@ -1714,8 +1714,7 @@ const Style = () => {
     background: var(--simple-faint); color: var(--simple-primary-deep);
   }
   #theme-simple .journal-nav .journal-nav-search { width: 40px; padding: 0; }
-  #theme-simple .journal-nav form { width: min(22rem,65vw); }
-  #theme-simple .journal-nav input { width: 100%; padding: 8px 14px; border-radius: 99px; background: transparent; color: inherit; }
+  #theme-simple .journal-nav-search-form { width: min(29rem, calc(100vw - 95px)); }
   #theme-simple .journal-nav-group { position: relative; }
   #theme-simple .journal-nav-popover {
     position: absolute; z-index: 1; top: calc(100% + 8px); right: 0; min-width: 12rem;
@@ -1847,15 +1846,24 @@ const Style = () => {
   #theme-simple .journal-topic-grid .journal-art { content-visibility: auto; }
   #theme-simple .journal-topic-grid .journal-card { display: block; padding: 0; background: transparent; }
   #theme-simple .journal-listing { margin-bottom: 3rem; }
+  #theme-simple .journal-search-form { display: flex; flex-wrap: wrap; gap: 6px; }
   #theme-simple .journal-result-search {
-    display: flex; gap: 6px; max-width: 32rem; margin-block: 0 24px; padding: 4px;
+    max-width: 36rem; margin-block: 0 24px; padding: 4px;
     border: 1px solid var(--simple-border); border-radius: 12px; background: var(--simple-card);
   }
-  #theme-simple .journal-result-search input {
-    flex: 1; min-width: 0; padding: 7px 10px; color: var(--simple-text); background: transparent;
+  #theme-simple .journal-search-form input[type=search] {
+    flex: 1 1 9rem; min-width: 0; padding: 7px 10px; color: var(--simple-text); background: transparent;
   }
-  #theme-simple .journal-result-search button, #theme-simple .journal-list-pager :is(a,button) {
+  #theme-simple .journal-search-form select {
+    max-width: 100%; padding: 6px 8px; border: 1px solid var(--simple-border); border-radius: 8px;
+    background: var(--simple-card); color: var(--simple-text);
+  }
+  #theme-simple .journal-search-form button, #theme-simple .journal-list-pager :is(a,button) {
     padding: 6px 14px; border-radius: 8px; color: var(--simple-primary-deep); background: var(--simple-faint); font-weight: 650;
+  }
+  @media (max-width: 420px) {
+    #theme-simple .journal-nav:has(.journal-nav-search-form) { border-radius: 18px; }
+    #theme-simple .journal-nav-search-form input[type=search] { flex-basis: 100%; }
   }
   #theme-simple .journal-list-pager { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 24px 0; }
   #theme-simple :is(.journal-list-pager,.journal-list-empty) { color: var(--simple-muted); }
