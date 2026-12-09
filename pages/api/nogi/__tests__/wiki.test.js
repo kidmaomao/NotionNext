@@ -172,6 +172,50 @@ test.each(['欧甘', '奥甘'])(
   }
 )
 
+test('Ogham combinations use official stone names in search, candidates and details', async () => {
+  const query = "'潜燃引爆：激化 · 黑魔导士 / 萨尔 + 戈尔特 + 埃曼科尔'"
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      ok: true,
+      text: '潜燃引爆：激化 · 黑魔导士 / 萨尔 + 戈尔特 + 埃曼科尔',
+      candidates: [
+        {
+          mode: 'library',
+          category: '奥甘',
+          name: '萨尔 + 戈尔特 + 埃曼科尔',
+          query
+        }
+      ]
+    })
+  })
+  const list = response()
+  await handler(
+    request({ mode: 'library', category: '欧甘', query: '柳纹' }),
+    list
+  )
+  expect(JSON.parse(fetch.mock.calls[0][1].body).query).toBe('萨尔')
+  const result = list.json.mock.calls[0][0]
+  const candidate = result.candidates[0]
+  expect(result.text).toContain('柳纹 + 藤萝纹 + 双枝纹')
+  expect(candidate.name).toBe('柳纹 + 藤萝纹 + 双枝纹')
+  expect(candidate.query).toContain('柳纹 + 藤萝纹 + 双枝纹')
+
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      ok: true,
+      text: '组合符文：宁 + 鲁伊斯 + 乌尔\n技能说明中的宁静和昂贵'
+    })
+  })
+  const detail = response()
+  await handler(request(candidate), detail)
+  expect(JSON.parse(fetch.mock.calls[1][1].body).query).toBe(query)
+  expect(detail.json.mock.calls[0][0].text).toBe(
+    '所需欧甘文字：蜡纹 + 骨纹 + 楠纹\n技能说明中的宁静和昂贵'
+  )
+})
+
 test('cross-origin requests are rejected before reaching the plugin', async () => {
   const res = response()
   await handler(

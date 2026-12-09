@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
-import { queryPayload } from '@/lib/nogi/wikiModes'
+import { isOghamLibrary, queryPayload } from '@/lib/nogi/wikiModes'
+import { localizeOghamWordNames } from '@/lib/nogi/oghamWords'
 
 const cookieName = 'nogi_wiki_session'
 const sessionPattern =
@@ -129,18 +130,29 @@ export default async function handler(req, res) {
             : '百科资料暂时无法读取，请稍后重试。'
       })
     }
+    const candidates = Array.isArray(data.candidates)
+      ? data.candidates.slice(0, 50)
+      : []
     return res.status(200).json({
       ok: true,
-      text: data.text,
+      text: isOghamLibrary(payload)
+        ? localizeOghamWordNames(data.text)
+        : data.text,
       mode: payload.mode,
       view: data.view,
       page: Number.isInteger(data.page) ? data.page : null,
       pages: Number.isInteger(data.pages) ? data.pages : null,
       sources: Array.isArray(data.sources) ? data.sources : [],
       images: Array.isArray(data.images) ? data.images : [],
-      candidates: Array.isArray(data.candidates)
-        ? data.candidates.slice(0, 50)
-        : []
+      candidates: candidates.map(candidate =>
+        isOghamLibrary(candidate)
+          ? {
+              ...candidate,
+              name: localizeOghamWordNames(candidate.name),
+              query: localizeOghamWordNames(candidate.query)
+            }
+          : candidate
+      )
     })
   } catch {
     return res.status(controller.signal.aborted ? 504 : 503).json({
