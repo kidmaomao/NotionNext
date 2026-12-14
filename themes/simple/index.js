@@ -11,9 +11,11 @@ import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { createContext, useContext, useEffect, useRef } from 'react'
 import BlogPostBar from './components/BlogPostBar'
-import ArticleViewSwitch, { useArticleView } from './components/ArticleViewSwitch'
+import { ViewButtons, useArticleView } from './components/ArticleViewSwitch'
 import SearchInput from './components/SearchInput'
 import HomeSections from './components/HomeSections'
+import { recordArticle } from './reading'
+import blogStyles from './components/BlogHome.module.css'
 import TopicIndex from './components/TopicIndex'
 import ArticleInfo from './components/ArticleInfo'
 import BlogArchiveItem from './components/BlogArchiveItem'
@@ -27,6 +29,7 @@ const AlgoliaSearchModal = dynamic(
 
 // 主题组件
 const BlogListScroll = dynamic(() => import('./components/BlogListScroll'))
+const BlogHome = dynamic(() => import('./components/BlogHome'))
 const ArticleLock = dynamic(() => import('./components/ArticleLock'), {
   ssr: false
 })
@@ -64,6 +67,7 @@ const LayoutBase = props => {
   const { onLoading, fullWidth, isLiteMode } = useGlobal()
   const searchModal = useRef(null)
   const isReading = Boolean(props.post)
+  const blogHome = Boolean(props.homeSections?.feed)
   const compact = !props.homeSections && Boolean(
     isReading || props.archivePosts || props.topicPosts ||
     props.moments || Array.isArray(props.posts)
@@ -76,22 +80,15 @@ const LayoutBase = props => {
         data-grouped-home={props.homeSections ? '' : undefined}
         data-reading-post={isReading ? '' : undefined}
         data-lite={isLiteMode || undefined}
-        className={`${siteConfig('FONT_STYLE')} min-h-screen flex flex-col dark:text-gray-300  bg-white dark:bg-black scroll-smooth`}
+        className={`${siteConfig('FONT_STYLE')} ${blogHome ? blogStyles.page : ''} min-h-screen flex flex-col dark:text-gray-300 bg-white dark:bg-black scroll-smooth`}
       >
         <Style />
         {onLoading && <div role='progressbar' aria-label='正在载入页面' className='journal-route-progress' />}
 
         {siteConfig('SIMPLE_TOP_BAR', null, CONFIG) && <TopBar {...props} />}
 
-        {/* 顶部LOGO */}
-        <Header
-          {...props}
-          lite={isLiteMode}
-          compact={compact}
-        />
-
-        {/* 导航栏 */}
-        <NavBar {...props} />
+        <Header {...props} lite={isLiteMode} compact={compact} />
+        {!blogHome && <NavBar {...props} />}
 
         {/* 主体 */}
         <div
@@ -131,9 +128,11 @@ const LayoutBase = props => {
           )}
         </div>
 
-        <div className='fixed right-4 bottom-4 z-20'>
-          <JumpToTopButton />
-        </div>
+        {!blogHome && (
+          <div className='fixed right-4 bottom-4 z-20'>
+            <JumpToTopButton />
+          </div>
+        )}
 
         {/* 搜索框 */}
         <AlgoliaSearchModal cRef={searchModal} {...props} />
@@ -150,6 +149,7 @@ const LayoutBase = props => {
  * @returns
  */
 const LayoutIndex = props => {
+  if (props.homeSections?.feed) return <BlogHome {...props} />
   if (props.homeSections)
     return <HomeSections {...props.homeSections} notice={props.notice} />
   return <LayoutPostList {...props} />
@@ -166,12 +166,14 @@ const LayoutPostList = props => {
   )
   const List = usePages ? BlogListPage : BlogListScroll
   const [textView, changeView] = useArticleView()
-  const topicListing = Boolean(props.tag || props.category)
+  const topicListing = Boolean(props.tag || props.category || search)
   const searchKey = `${keyword || ''}:${Boolean(props.searchContent)}`
   return (
-    <main className='journal-listing'>
-      <BlogPostBar {...props} postCount={postCount} />
-      {topicListing && <ArticleViewSwitch textView={textView} onViewChange={changeView} />}
+    <main className={`journal-listing ${blogStyles.main} ${blogStyles.listing}`}>
+      <div className='journal-home-list-heading'>
+        <BlogPostBar {...props} postCount={postCount} />
+        {topicListing && <ViewButtons textView={textView} onViewChange={changeView} />}
+      </div>
       {search && (
         <SearchInput
           key={'search-form:' + searchKey}
@@ -265,6 +267,11 @@ const LayoutSlug = props => {
   const { post, lock, validPassword, prev, next, recommendPosts } = props
   const { fullWidth } = useGlobal()
   const feedback = isFeedbackPath(post?.href || post?.slug)
+  useEffect(() => {
+    if (!lock && post?.type === 'Post' && post.href && post.blockMap) {
+      recordArticle(post.href, post.lastEditedDate)
+    }
+  }, [lock, post?.type, post?.href, post?.lastEditedDate, post?.blockMap])
   const commentScript =
     feedback && !lock && post.comment !== 'Hide' &&
     siteConfig('COMMENT_TWIKOO_ENV_ID', '', props.NOTION_CONFIG) &&

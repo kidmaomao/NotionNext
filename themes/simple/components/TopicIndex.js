@@ -1,6 +1,6 @@
-import JournalArticleCard from './JournalArticleCard'
-import ArticleRows from './ArticleRows'
-import ArticleViewSwitch, { useArticleView } from './ArticleViewSwitch'
+import { ArticleResults } from './ArticleList'
+import { ViewButtons, useArticleView } from './ArticleViewSwitch'
+import styles from './BlogHome.module.css'
 import useArticleReveal from './useArticleReveal'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import SmartLink from '@/components/SmartLink'
@@ -164,8 +164,16 @@ export default function TopicIndex({
   const [tag, setTag] = useState(initialTag)
   const [textView, changeView] = useArticleView()
   const results = useRef(null)
-  const revealRevision = useMemo(() => ({ topicPosts, category, tag }), [topicPosts, category, tag])
-  useArticleReveal(results, '.journal-topic-grid > li', !textView, revealRevision)
+  const revealRevision = useMemo(
+    () => ({ topicPosts, category, tag }),
+    [topicPosts, category, tag]
+  )
+  useArticleReveal(
+    results,
+    '.journal-topic-grid > li',
+    !textView,
+    revealRevision
+  )
   useEffect(() => {
     setCategory(initialCategory)
     setTag(initialTag)
@@ -191,7 +199,7 @@ export default function TopicIndex({
     ? [{ name: '所有', count: topicPosts.length }, ...categories]
     : categories
   return (
-    <main className='journal-topics'>
+    <main className={`journal-topics ${styles.main} ${styles.listing}`}>
       <header className='journal-page-heading'>
         <h1>文章标签</h1>
         {topicPosts && <p>共 {topicPosts.length} 篇文章</p>}
@@ -247,19 +255,9 @@ export default function TopicIndex({
                 '所有文章'}{' '}
               <small>{matches.length} 篇 · 按发文时间</small>
             </h2>
-            <ArticleViewSwitch textView={textView} onViewChange={changeView} />
+            <ViewButtons textView={textView} onViewChange={changeView} />
           </div>
-          {textView ? (
-            <ArticleRows posts={matches} />
-          ) : (
-            <ul className='journal-topic-grid'>
-              {matches.map((post, index) => (
-                <li key={post.href} style={{ '--card-index': index % 4 }}>
-                  <JournalArticleCard post={post} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <ArticleResults topicPosts={matches} textView={textView} />
           {!matches.length && <p>暂时没有符合条件的文章。</p>}
         </section>
       )}

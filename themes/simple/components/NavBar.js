@@ -2,13 +2,15 @@ import { siteConfig } from '@/lib/config'
 import { useState } from 'react'
 import { useSimpleGlobal } from '..'
 import { MenuList } from './MenuList'
+import NavModeButton from './NavModeButton'
+import styles from './BlogHome.module.css'
 import SearchInput from './SearchInput'
 
 export default function NavBar(props) {
   const [searching, setSearching] = useState(false)
   const { searchModal } = useSimpleGlobal()
   const closeSearch = () => setSearching(false)
-  return (
+  const nav = (
     <nav aria-label='网站导航' className='journal-nav'>
       {searching ? (
         <SearchInput
@@ -35,6 +37,15 @@ export default function NavBar(props) {
           className={searching ? 'fas fa-times' : 'fas fa-search'}
         />
       </button>
+      <NavModeButton />
     </nav>
+  )
+  return props.navWidget ? (
+    <div className={styles.listNavigation}>
+      {nav}
+      {props.navWidget}
+    </div>
+  ) : (
+    nav
   )
 }

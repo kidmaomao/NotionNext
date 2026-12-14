@@ -26,7 +26,7 @@ function safeLinks(values) {
     : []
 }
 
-export default function NogiWikiWidget() {
+export default function NogiWikiWidget({ docked = false }) {
   const [open, setOpen] = useState(false)
   const [category, setCategory] = useState('全部')
   const [mode, setMode] = useState('wiki')
@@ -181,7 +181,7 @@ export default function NogiWikiWidget() {
   }
 
   return (
-    <aside className={styles.widget} aria-label='洛奇百科助手'>
+    <aside className={styles.widget} data-docked={docked || undefined} aria-label='洛奇百科助手'>
       {open && (
         <section
           className={styles.panel}

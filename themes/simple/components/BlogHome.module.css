@@ -1,0 +1,660 @@
+/* Keep the Simple theme's wallpaper, masthead, glass navigation and dark palette. */
+.page:global(#theme-simple), :global(#theme-simple):has(.listing) {
+  --simple-page-width: var(--simple-article-width);
+}
+.page:global(#theme-simple), .listing {
+  --ink: #141924;
+  --muted: #566373;
+  --accent: var(--simple-primary-deep);
+  --bar: 66px;
+  --face: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+:global(.dark) .page:global(#theme-simple), :global(.dark) .listing {
+  --ink: #f4f7ff;
+  --muted: #bccadb;
+}
+.page:global(#theme-simple) :global(#container-wrapper) {padding-top: 0 !important;}
+.page:global(#theme-simple) :global(header.h-80.simple-home-header) {
+  min-height: clamp(210px, 17.8vw, 276px);
+}
+@media (min-width: 666px) {
+  .page:global(#theme-simple) :global(header.h-80.simple-home-header)::before {background-position: 50% 24%;}
+  .page:global(#theme-simple) :global(.journal-hero-profile) {margin-left: 11%;}
+  .page:global(#theme-simple) :global(header.h-80.simple-home-header .font-light),
+  .page:global(#theme-simple) :global(header.h-80.simple-home-header .text-xs) {color: var(--simple-text) !important; font-weight: 500;}
+}
+.navigation, .listNavigation {
+  display: flex;
+  width: var(--simple-frame-width);
+  margin: 0 auto;
+  gap: 12px;
+  align-items: center;
+  position: sticky;
+  top: max(8px, env(safe-area-inset-top));
+  z-index: 42;
+}
+:global(#theme-simple):has(.listing) :global(.journal-masthead) {width: var(--simple-frame-width);}
+:global(#theme-simple) :is(.navigation, .listNavigation) :global(.journal-nav) {
+  position: static;
+  flex: 1;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+:is(.navigation, .listNavigation) > aside {flex: none;}
+@media (min-width: 841px) {
+  :global(#theme-simple) .listNavigation :is(:global(.journal-nav-links), :global(.journal-nav-desktop), :global(.journal-nav-search-form)) {flex: 1; justify-content: space-around;}
+}
+@media (max-width: 840px) {
+  .listNavigation {gap: 7px;}
+  :global(#theme-simple) .listNavigation :global(.journal-nav) {justify-content: space-between;}
+  :global(#theme-simple) .listNavigation :global(.journal-nav-desktop) {display: none;}
+  :global(#theme-simple) .listNavigation :global(.journal-nav-mobile) {display: block;}
+  :global(#theme-simple) .listNavigation :global(.journal-nav-mobile > .journal-nav-popover) {left: 0; right: auto;}
+}
+@media (max-width: 374px) {
+  :global(#theme-simple) .listNavigation :global(.journal-nav-search-form) select {font-size: 13px; padding-inline: 3px;}
+  :global(#theme-simple) .listNavigation :global(.journal-nav-search-form) button {font-size: 13px; padding-inline: 8px;}
+}
+/* Fade the passing text at the viewport edge only after the hero scrolls away. */
+.navigation[data-stuck]::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: calc(var(--bar) + 10px);
+  background: color-mix(in srgb, var(--simple-bg) 60%, transparent);
+  backdrop-filter: blur(10px);
+  mask-image: linear-gradient(black 76%, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  color: var(--muted);
+  background: var(--simple-faint);
+  border-radius: 100px;
+  font-family: var(--face);
+}
+.search:focus-within {box-shadow: inset 0 0 0 1px var(--simple-primary);}
+.search input {width: 0; flex: 1; background: none; padding: 0; border: 0; outline: 0; box-shadow: none; font-size: 14px; color: var(--ink);}
+.search input::placeholder {color: var(--muted);}
+.search input::-webkit-search-cancel-button {display: none;}
+.search button {height: 36px; width: 24px; display: grid; place-items: center;}
+.search kbd {font: inherit; font-size: 12px; padding: 0 5px; background: var(--simple-card); border-radius: 5px;}
+.main {font-family: var(--face); color: var(--ink);}
+.main :is(a,button) {text-decoration: none; cursor: pointer;}
+.main :is(button,a,select):focus-visible {outline: 2px solid var(--simple-primary); outline-offset: 2px;}
+.feed {--rail-gap: 22px; scroll-margin-top: var(--bar);}
+/* Empty and short result lists must not pull the viewport back to the hero. */
+.feed:global(#articles) {min-height: calc(100dvh - var(--bar)); overflow-anchor: none;}
+.tabs, .utilities, .density, .utilities button, .filter, .actions, .metadata, .bookmark, .detailBookmark {
+  display: flex;
+  align-items: center;
+}
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding: clamp(16px, 2vh, 22px) 5px;
+}
+.tabs {gap: clamp(14px, 1.7vw, 24px); overflow-x: auto; scrollbar-width: none;}
+.tabs::-webkit-scrollbar {display: none;}
+.tabs button {
+  position: relative;
+  flex: none;
+  padding: 6px 3px 11px;
+  font-size: clamp(15px, 1.3vw, 18px);
+  font-weight: 500;
+  letter-spacing: .03em;
+  line-height: 1.45;
+  color: var(--simple-text);
+}
+.tabs button[aria-pressed=true] {color: var(--ink); font-weight: 750;}
+.tabs button[aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 1px;
+  height: 4px;
+  border-radius: 8px;
+  background: currentColor;
+}
+.tabs button:focus-visible {outline-offset: -2px;}
+.utilities {grid-area: 1 / -2; font-size: 15px; gap: 4px; color: var(--muted);}
+.utilities button,.filter {height: 38px; min-width: 38px; justify-content: center; gap: 5px;}
+.collection {padding-inline: 6px; font-weight: 550;}
+.collection span {font-size: .88em; font-variant-numeric: tabular-nums;}
+.filter {position: relative;}
+.filter select {position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; background: var(--simple-card-solid); color: var(--simple-text);}
+.filter:focus-within {outline: 2px solid var(--simple-primary);}
+.density {margin-left: 4px; position: relative; padding-left: 10px; gap: 3px; color: var(--simple-muted);}
+.density::before {content: ""; height: 18px; width: 1px; position: absolute; left: 0; background: var(--simple-border);}
+.listing .density {margin: 0; padding: 0; flex: none;}
+.listing .density::before {display: none;}
+.density button {display: grid; place-items: center; width: 38px; height: 38px;}
+.density button[aria-pressed=true] {color: var(--ink);}
+.density button:hover {color: var(--accent);}
+.utilities button[aria-pressed=true],.filter[data-active] {color: var(--ink);}
+.collection[aria-pressed=true] svg {fill: currentColor;}
+.utilities button:hover, .filter:hover, .tabs button:hover {color: var(--accent);}
+.actions {grid-area: 2 / 1 / auto / -1; gap: 12px; font-size: 14px; line-height: 1.65; flex-wrap: wrap; color: var(--muted);}
+.actionLinks {display: contents;}
+.actions :is(button,a) {color: var(--accent);}
+.actions :is(button,a):hover {text-decoration: underline;}
+.resume {margin-left: auto; padding: 8px 6px; font-size: 14px; color: var(--accent); white-space: nowrap;}
+.resume svg {display: inline-block; margin-right: 5px; vertical-align: -.19em;}
+.previous, .total {display: none;}
+.resume:hover {text-decoration: underline;}
+.actions a:last-child:not(:first-child) {margin-left: auto;}
+
+.feed ul {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The illustrated view has one panel per publication day. */
+.cards {
+  --row-pad: 13px;
+  --cover-width: min(39cqi, 328px);
+  --cover-ratio: calc(41 / 15);
+  --text-gap: 22px;
+}
+.cards .months {
+  border-left: 1px solid var(--simple-border);
+  padding-left: var(--rail-gap);
+  margin-left: 6px;
+}
+.cards .month {padding: 0;}
+.day {padding-bottom: 18px;}
+.dayLabel {
+  position: relative;
+  padding: 1px 0 9px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .035em;
+}
+.dayLabel::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: calc(-1 * var(--rail-gap) - 7.5px);
+  width: 14px;
+  height: 14px;
+  border: 4px solid var(--simple-primary);
+  border-radius: 50%;
+  background: var(--simple-card-solid);
+}
+.cards ul {
+  container-type: inline-size;
+  background: var(--simple-card);
+  border-radius: 17px;
+  box-shadow: 0 3px 14px rgb(28 51 74 / 7%), inset 0 0 0 1px var(--journal-rim);
+}
+.item {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  scroll-margin-top: calc(var(--bar) + 12px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.cards .item {
+  --label: #506984;
+  --cover-height: calc(var(--cover-width) / var(--cover-ratio));
+  padding: 12px 66px 12px calc(var(--row-pad) + var(--cover-width) + var(--text-gap));
+  min-height: calc(var(--cover-height) + 2 * var(--row-pad));
+}
+.cards .item:first-child {border-top-left-radius: inherit; border-top-right-radius: inherit;}
+.cards .item:last-child {border-bottom-left-radius: inherit; border-bottom-right-radius: inherit;}
+.cards .item + .item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: var(--row-pad);
+  height: 1px;
+  background: var(--simple-border);
+}
+.cards .item:is(:hover, :focus-within) {background: var(--simple-hover-surface);}
+.cards .item[data-category="情报"] {--label: #1476ba;}
+.cards .item[data-category="活动"] {--label: #b05b08;}
+.cards .item[data-category="汇总"] {--label: #187863;}
+.cards .item[data-category="消费"] {--label: #8a55b7;}
+.cards .item[data-category="攻略"] {--label: #345cc1;}
+.cards .item[data-category="心得"] {--label: #b4426c;}
+.metadata {gap: 5px 7px; color: var(--muted); flex-wrap: wrap; font-size: 13px;}
+.cards .metadata:has(:is(.tag, .marker, time)) {margin-top: 8px;}
+.metadata time {font-variant-numeric: tabular-nums; white-space: nowrap;}
+.tag {
+  position: relative;
+  z-index: 2;
+  padding: 3px 11px;
+  border-radius: 100px;
+  color: color-mix(in srgb, var(--label) 80%, black);
+  background: color-mix(in srgb, var(--label) 11%, var(--simple-card-solid));
+  line-height: 1.45;
+  font-size: 12px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+:global(.dark) .tag {
+  color: color-mix(in srgb, var(--label) 34%, white);
+  background: color-mix(in srgb, var(--label) 34%, var(--simple-card-solid));
+}
+.metadata a.tag:is(:hover, :focus-visible) {background: var(--label); color: white;}
+.cards .bookmark {position: absolute; top: 12px; right: 29px; margin: 0;}
+.arrow {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  transform: translateY(-50%);
+  color: var(--simple-muted);
+}
+.bookmark, .detailBookmark {justify-content: center; color: var(--muted, var(--simple-muted));}
+.bookmark {
+  position: relative;
+  z-index: 2;
+  width: 34px; height: 34px;
+  margin: -2px -7px;
+  opacity: .78;
+  border-radius: 50%;
+}
+.detailBookmark {display: inline-flex; gap: 4px; min-height: 32px; font-weight: 550;}
+.bookmark:hover,.detailBookmark:hover {color: var(--simple-primary); opacity: 1;}
+.bookmark[aria-pressed=true],.detailBookmark[aria-pressed=true] {color: #b36516; opacity: 1;}
+:global(.dark) :is(.bookmark,.detailBookmark)[aria-pressed=true] {color: #ffd98e;}
+.marker {font-size: 12px; font-weight: 600; color: var(--accent);}
+.article {display: block; color: inherit; min-width: 0; border-radius: inherit;}
+.article::after {content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit;}
+.article:focus-visible {outline: none !important;}
+.article:focus-visible::after {outline: 2px solid var(--simple-primary); border-radius: 16px;}
+.article h3 {
+  font-size: 20px;
+  line-height: 1.38;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.article h3 em {font-size: 12px; color: var(--accent); font-weight: 600; font-style: normal; margin-right: 7px; white-space: nowrap; vertical-align: .1em;}
+.article mark, .tag mark {
+  color: inherit;
+  background: color-mix(in srgb, #ffbf36 36%, transparent);
+  border-radius: 3px;
+}
+.excerpt, .summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.cards .article h3 {text-wrap: balance;}
+.summary {margin-top: 4px; line-height: 1.5; text-wrap: pretty;}
+.listing .feed {margin-top: 16px;}
+.listing .density {margin-left: auto;}
+.article[data-read] h3 {color: var(--muted); font-weight: 500; opacity: .82;}
+.article:hover h3 {color: var(--accent); opacity: 1;}
+.cover, .category {
+  position: absolute;
+  top: calc((100% - var(--cover-height)) / 2);
+  left: var(--row-pad);
+}
+.cover {
+  width: var(--cover-width);
+  height: var(--cover-height);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--tint) 36%, var(--simple-card-solid));
+}
+.cover > img {position: absolute; width: 100%; height: 100%; object-fit: cover;}
+.category {
+  color: white;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  line-height: 1.5;
+  padding: 4px 11px;
+  border-radius: 9px 0;
+  background: var(--label);
+}
+.illustration, .originalIcon {
+  position: absolute;
+  height: 90%;
+  max-width: 86%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(1px 6px 5px #43215c33);
+}
+.illustration {
+  background: url('/images/journal-icons.webp') no-repeat;
+  background-size: 400% 400%;
+}
+.originalIcon {font-size: 62px; line-height: 1;}
+.originalIcon img {width: 85%; height: 85%; object-fit: contain;}
+.empty {margin-block: 48px; text-align: center; color: var(--muted);}
+.empty button {display: block; margin: 20px auto; color: var(--accent);}
+@media (min-width: 1051px) and (max-height: 850px) {
+  .page:global(#theme-simple) :global(header.h-80.simple-home-header) {min-height: 181px; margin: 14px auto 10px;}
+  .page:global(#theme-simple) :global(header.h-80.simple-home-header > .journal-hero-stage) {padding-block: 6px !important;}
+  .page:global(#theme-simple) :global(.journal-profile .text-xs) {margin-top: 0;}
+  .page:global(#theme-simple) :global(header.h-80.simple-home-header)::before {background-position: 50% 28%;}
+  .cards {--row-pad: 12px; --cover-width: min(39cqi, 306px);}
+  .article h3 {font-size: 19px;}
+}
+@media (min-width: 1100px) and (max-width: 1280px) {
+  .page:global(#theme-simple) .navigation :global(.journal-nav) {padding-inline: 8px;}
+  .page:global(#theme-simple) .navigation :global(.journal-nav) :is(a,summary) {
+    padding-inline: clamp(6px, 5vw - 50px, 14px);
+    gap: 6px;
+  }
+}
+@media (max-width: 1050px) {
+  .cards {--text-gap: 16px; --cover-width: 37cqi; --row-pad: 12px;}
+  .cards .item {padding-right: 58px;}
+  .cards .bookmark {right: 27px;}
+  .article h3 {font-size: 18px;}
+}
+@media (max-width: 840px) {
+  .navigation {gap: 7px;}
+  .page:global(#theme-simple) .navigation :global(.journal-nav) {justify-content: space-between;}
+  .page:global(#theme-simple) .navigation :global(.journal-nav-desktop) {display: none;}
+  .page:global(#theme-simple) .navigation :global(.journal-nav-mobile) {display: block;}
+  .page:global(#theme-simple) .navigation :global(.journal-nav-mobile > .journal-nav-popover) {left: 0; right: auto;}
+  .search {max-width: 320px;}
+  /* Keep categories on their own row, with reading and display controls below. */
+  .heading {grid-template-columns: minmax(0,1fr) auto; padding: 14px 0 10px; gap: 7px 12px;}
+  .tabs {grid-column: 1 / -1; gap: 0; box-shadow: inset 0 -1px var(--simple-border);}
+  .tabs button {flex: 1 0 auto; min-height: 41px; padding-inline: 4px;}
+  .tabs button[aria-pressed=true]::after {height: 3px; inset: auto 0 0; width: 2em; margin-inline: auto; background: var(--accent);}
+  .resume, .total, .actions {grid-area: 2 / 1; font-size: 13px;}
+  .resume {justify-self: start; padding: 8px 4px; margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis;}
+  .previous, .total {display: inline; color: var(--muted);}
+  .total, .actions {padding-left: 4px;}
+  .actions a:last-child:not(:first-child) {margin-left: 0;}
+  .utilities {grid-area: 2 / 2; gap: 4px; font-size: 14px;}
+  .density {padding-left: 7px; gap: 2px; margin-left: 2px;}
+  .utilities button,.filter {min-width: 34px;}
+  .density button {width: 34px;}
+  .cards {--rail-gap: 15px;}
+  .article h3 {font-size: 17px;}
+}
+@media (max-width: 665px) {
+  .page:global(#theme-simple) .navigation :global(.journal-nav) {gap: 4px; padding-inline: 5px;}
+  .page:global(#theme-simple) :global(header.h-80.simple-home-header) {min-height: 168px; margin-bottom: 10px;}
+  .page:global(#theme-simple) :global(header.h-80.simple-home-header > .journal-hero-stage) {padding: 8px 12px !important;}
+  .page:global(#theme-simple) :global(.journal-profile .text-xs) {margin-top: 2px;}
+  .page:global(#theme-simple) .navigation :global(.journal-nav-mobile > summary) {padding-inline: 9px;}
+  .search {padding: 0 9px; gap: 5px;}
+  .search input {font-size: 16px;}
+  .search input::placeholder {font-size: 13px;}
+  .search kbd {display: none;}
+  .heading {padding: 12px 0 8px; column-gap: 6px;}
+  .utilities {gap: 2px;}
+  .collection {font-size: 13px; padding-inline: 1px;}
+  .collection svg {display: none;}
+  .tabs button {padding: 7px 2px 9px; font-size: 14px;}
+  .actions {gap: 4px 9px; font-size: 12px;}
+  .cards {--cover-width: min(36cqi, 197px); --cover-ratio: 2.3; --row-pad: 10px; --text-gap: 12px; --rail-gap: 12px;}
+  .cards .item {padding-block: 12px; padding-right: 34px;}
+  .cards .bookmark {right: 1px; top: 7px;}
+  .cards .bookmark svg {width: 17px;}
+  .cards ul {border-radius: 13px;}
+  .day {padding-bottom: 12px;}
+  .dayLabel {font-size: 13px; padding-bottom: 5px;}
+  .dayLabel::before {width: 11px; height: 11px; border-width: 3px; left: calc(-1 * var(--rail-gap) - 6px); top: 6px;}
+  .article h3 {font-size: 15px; line-height: 1.42;}
+  .cover {border-radius: 7px;}
+  .category {position: static; font-size: 11px; padding: 2px 7px; border-radius: 100px;}
+  .tag {font-size: 11px; padding: 2px 7px;}
+  .metadata {font-size: 12px; gap: 4px;}
+  .cards .metadata:has(:is(.tag, .marker, time, .category)) {margin-top: 6px;}
+  .summary,.arrow {display: none;}
+  .originalIcon {font-size: 38px;}
+  .resume, .total {font-size: 12px;}
+  .marker {font-size: 11px;}
+}
+@media (max-width: 520px) {
+  .added + .previous {display: none;}
+  .actions:has(a) {display: contents;}
+  .actions:has(a) > span {grid-area: 2 / 1; padding-left: 4px;}
+  .actions:has(a) .actionLinks {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 6px 18px;
+    flex-wrap: wrap;
+    padding: 0 4px 6px;
+  }
+}
+@media (max-width: 374px) {
+  .page:global(#theme-simple) .navigation :global(.journal-nav-mobile > summary) {padding-inline: 4px; gap: 4px;}
+  .added, .previous {display: none;}
+  .search {padding-inline: 7px; gap: 3px;}
+  .search > svg {display: none;}
+  .search input::placeholder {font-size: 12px;}
+  .cards {--row-pad: 8px; --text-gap: 9px; --cover-width: 33cqi; --cover-ratio: 2;}
+  .article h3 {font-size: 14px;}
+  .collection {min-width: 27px;}
+}
+
+/* Both views share the sticky month index. */
+.journal, .cards {
+  --journal-gap: 32px;
+  --journal-line: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.journal:has(.rail), .cards:has(.rail) {grid-template-columns: 116px minmax(0,1fr);}
+@media (min-width: 841px) {
+  /* Reserve the same space as the illustrated timeline's inset and 1px rule. */
+  .journal .months {margin-left: calc(7px + var(--rail-gap));}
+}
+.cards .rail button {padding-left: 0;}
+.cards .rail button::before, .cards .rail button::after {display: none;}
+.rail {
+  position: sticky;
+  top: calc(var(--bar) + 6px);
+  max-height: min(658px, calc(100dvh - var(--bar) - 34px));
+  padding: 0 0 12px 12px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {display: none;}
+.rail > div + div {margin-top: 14px;}
+.rail strong {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  padding: 0 0 7px;
+  font-size: 21px;
+  line-height: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(12px);
+  mask-image: linear-gradient(black 88%,transparent);
+}
+.rail button {
+  display: block;
+  width: calc(100% - 12px);
+  position: relative;
+  height: 44px;
+  padding-left: 24px;
+  line-height: 1;
+  color: var(--muted);
+  text-align: left;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.rail button span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .2em;
+  font-size: 26px;
+  font-weight: 500;
+  transform-origin: left center;
+  transform: scale(.55);
+}
+.rail button small {font-size: .8em;}
+.rail button::before {position: absolute; content: ""; inset: 0 auto 0 5px; width: 1px; background: var(--simple-border);}
+.rail button::after {position: absolute; content: ""; left: 2px; top: calc(50% - 3.5px); height: 7px; width: 7px; border-radius: 50%; background: color-mix(in srgb, var(--simple-muted) 50%,var(--simple-bg));}
+.rail button[data-distance="2"] span {transform: scale(.62);}
+.rail button[data-distance="1"] span {transform: scale(.73); color: var(--simple-text);}
+.rail button:is(:hover, :focus-visible) span {transform: scale(.83); color: var(--accent);}
+.rail button[aria-current] {color: var(--accent);}
+.rail button[aria-current] span {transform: scale(1); font-weight: 750;}
+.rail button[aria-current]::after {background: var(--simple-primary); transform: scale(1.4); box-shadow: 0 0 0 3px var(--simple-shine);}
+@media (prefers-reduced-motion:no-preference) {
+  .rail {scroll-behavior: smooth;}
+  .rail button span, .rail button::after {transition: transform .32s cubic-bezier(.2,.88,.32,1.12), color .24s, background .24s, box-shadow .24s;}
+}
+.monthPicker {display: none;}
+.months {min-width: 0;}
+.journal .months, .journal .results {
+  min-width: 0;
+  padding: 10px 20px 28px;
+  border-radius: 20px;
+  background: var(--journal-glass);
+}
+.month {
+  scroll-margin-top: calc(var(--bar) + 6px);
+  padding: 6px 0;
+}
+.journal .month + .month {border-top: 1px solid var(--simple-border);}
+.journal ul {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 0 var(--journal-gap);
+}
+.journal .item {
+  --day-width: 44px;
+  display: grid;
+  grid-template-columns: var(--day-width) minmax(0,1fr) 24px;
+  align-items: start;
+  align-content: start;
+  gap: 0 14px;
+  min-height: 62px;
+  padding: 17px 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 10px;
+}
+.journal .results .item {--day-width: 80px;}
+.journal .item[data-day-start] {grid-column-start: 1;}
+.journal .item[data-right] .article {grid-column: 1 / 3;}
+.journal .metadata {display: contents;}
+.journal .metadata time {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: var(--journal-line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.journal .item .bookmark {grid-column: 3; grid-row: 1; justify-self: center; margin-top: -3px;}
+.journal .article {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  margin: 0;
+}
+.journal .article h3 {font-size: clamp(16px,1.15vw,17px); font-weight: 500; line-height: var(--journal-line);}
+.journal .article h3 small {font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 10px; white-space: nowrap;}
+.journal .article[data-read] h3 {opacity: .72;}
+.journal .article:hover h3 {opacity: 1; color: var(--accent);}
+.journal .marker {font-size: 12px; font-weight: 500; white-space: nowrap;}
+.journal .article:has(.marker) {display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px;}
+@media (hover:hover) and (pointer:fine) {
+  .journal .item:not(:hover,:focus-within) .bookmark[aria-pressed=false] {opacity: 0;}
+}
+@media (max-width: 1060px) {
+  .journal {--journal-gap: 27px;}
+  .journal .item {--day-width: 39px; gap: 0 10px;}
+  .journal .metadata time {font-size: 13px;}
+  .journal .article h3 small {font-size: 12px; margin-left: 7px;}
+}
+@media (max-width: 840px) {
+  .journal:has(.rail), .cards:has(.rail) {grid-template-columns: minmax(0,1fr);}
+  .rail {display: none;}
+  .monthPicker {display: flex; align-items: center; gap: 8px; padding: 8px 12px; position: sticky; top: var(--bar); background: var(--simple-card-solid); box-shadow: var(--simple-shadow-soft); z-index: 5; color: var(--simple-text); border-radius: 12px; margin-bottom: 8px; font-size: 14px;}
+  .monthPicker span {margin-right: auto; font-weight: 600;}
+  .monthPicker select {appearance: none; background: none; padding: 3px 20px 3px 4px; margin-right: -24px; font-weight: 500; color: var(--accent); cursor: pointer;}
+  .monthPicker svg {pointer-events: none;}
+  .month,.journal .item,.cards .item {scroll-margin-top: calc(var(--bar) + 56px);}
+}
+@media (max-width: 665px) {
+  .journal {--journal-gap: 18px; --journal-line: 23px;}
+  .journal .months, .journal .results {border-radius: 14px; padding: 4px 13px 16px;}
+  .month {padding: 3px 0;}
+  .journal .item {grid-template-columns: 1fr 26px; grid-template-rows: var(--journal-line) auto; gap: 2px 5px; padding: 9px 0;}
+  .journal .item .bookmark {grid-column: 2; width: 30px; height: 30px;}
+  .journal .metadata time {font-size: 12px; text-align: left;}
+  .journal .article {grid-column: 1 / -1; grid-row: 2;}
+  .journal .article h3 {font-size: 15px;}
+}
+
+/* Keep the destination easy to find even after scrolling has stopped. */
+.feed .item:is([data-resumed], :target) {
+  --pin: #cf650c;
+  --pin-ink: #863c06;
+  --pin-paper: #fff0c5;
+  background: var(--pin-paper);
+  outline: 2px solid var(--pin);
+  outline-offset: -1px;
+  box-shadow: inset 5px 0 var(--pin), 0 4px 14px #9d54131c;
+}
+:global(.dark) .feed .item:is([data-resumed], :target) {
+  --pin: #ffb84a;
+  --pin-ink: #ffdc93;
+  --pin-paper: #49351e;
+}
+.feed .item:is([data-resumed], :target) .marker {
+  color: var(--pin-ink);
+  font-weight: 700;
+}
+.feed .item:is([data-resumed], :target) .marker::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: .1em;
+  background: var(--pin);
+}
+.feed .item:is([data-resumed], :target) .article h3 {
+  color: var(--ink);
+  opacity: 1;
+  font-weight: 650;
+}
+.journal .item:is([data-resumed], :target) {
+  margin-inline: -12px;
+  padding-inline: 12px;
+}
+@media (max-width: 665px) {
+  .journal .item:is([data-resumed], :target) {
+    margin-inline: -7px;
+    padding-inline: 7px;
+    box-shadow: inset 3px 0 var(--pin);
+  }
+}

@@ -2,7 +2,11 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import HomeSections from '@/themes/simple/components/HomeSections'
 import TopicIndex from '@/themes/simple/components/TopicIndex'
 import ArticleContents from '@/themes/simple/components/ArticleContents'
-import { BlogItem } from '@/themes/simple/components/BlogItem'
+import { ArticleResults } from '@/themes/simple/components/ArticleList'
+
+jest.mock('next/image', () => function Image({ unoptimized, ...props }) {
+  return require('react').createElement('img', props)
+})
 
 jest.mock('@/components/SmartLink', () => {
   return function Link({ prefetch, ...props }) {
@@ -108,13 +112,16 @@ test('combines category and tag filters using the same published articles', () =
     'true'
   )
   expect(
-    within(screen.getByRole('list'))
-      .getAllByRole('link')
-      .map(link => link.getAttribute('href'))
+    screen.getAllByRole('listitem').map(item => item.dataset.href)
   ).toEqual(['/article/one', '/article/two'])
   const card = screen.getByRole('link', { name: /副本走位/ })
-  expect(card.querySelector('.journal-cover')).toHaveAttribute('src', '/notion-cover.webp')
-  expect(card.querySelector('.journal-title-icon')).toHaveTextContent('🎯')
+  expect(card.querySelector('img')).toHaveAttribute('src', '/notion-cover.webp')
+  expect(card.querySelector('.journal-art,.journal-glass-rim')).toBeNull()
+  expect(card.closest('li')).toHaveAttribute('data-href', '/article/one')
+  expect(screen.getByRole('navigation', { name: '文章时间轴' })).toBeVisible()
+  expect(card).not.toHaveTextContent('🎯')
+  fireEvent.error(card.querySelector('img'))
+  expect(card).toHaveTextContent('🎯')
   fireEvent.click(screen.getByRole('button', { name: /攻略/ }))
   fireEvent.click(screen.getByRole('button', { name: /#副本/ }))
   const list = screen.getByRole('list')
@@ -124,7 +131,8 @@ test('combines category and tag filters using the same published articles', () =
   )
   expect(within(list).queryByRole('link', { name: /更新简报/ })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /所有/ }))
-  expect(within(list).getAllByRole('link')).toHaveLength(2)
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  expect(screen.getAllByRole('list')).toHaveLength(2)
 })
 
 test('keeps the latest articles and shows each category as a text module or a card rail', () => {
@@ -181,7 +189,7 @@ test('reveals topic cards on entry and cleans up when switching to text or reduc
   const props = { categoryOptions: categories, tagOptions: [], topicPosts: articles }
   try {
     const view = render(<TopicIndex {...props} />)
-    const cards = screen.getByRole('list').children
+    const cards = screen.getAllByRole('listitem')
     const observer = observers.find(item => item.options?.threshold === 0.06)
     expect(cards[0]).toHaveAttribute('data-reveal', 'in')
     expect(cards[1]).toHaveAttribute('data-reveal', 'pending')
@@ -209,19 +217,20 @@ test('search results use regular article cards and mark a literal search term', 
     title: '攻略 [BOSS]', href: '/article/guide', pageCover: '/guide.webp', pageIcon: '🎯',
     date: { start_date: '2026-11-02' }, results: ['进入 [Boss] 房间。'], category: '攻略'
   }
-  const { rerender } = render(<BlogItem post={post} keyword='[boss]' />)
+  const { rerender } = render(<ArticleResults posts={[post]} keyword='[boss]' />)
   const card = screen.getByRole('link', { name: /攻略/ })
-  expect(card).toHaveClass('journal-card')
+  expect(card.closest('li')).toHaveAttribute('data-href', post.href)
   expect(card).toHaveAttribute('href', post.href)
-  expect(card.querySelector('time')).toHaveAttribute('datetime', '2026-11-02')
+  expect(card.closest('li').querySelector('time')).toHaveAttribute('datetime', '2026-11-02')
   expect(card.querySelector('img')).toHaveAttribute('src', post.pageCover)
-  const rim = card.querySelector('.journal-glass-rim')
-  expect(rim).toHaveAttribute('aria-hidden', 'true')
-  expect(rim.querySelector('img')).toHaveAttribute('src', post.pageCover)
-  expect(rim.querySelector('img')).toHaveAttribute('loading', 'lazy')
+  expect(card.querySelector('.journal-art,.journal-glass-rim')).toBeNull()
+  expect(card.querySelectorAll('img')).toHaveLength(1)
+  expect(card.querySelector('img')).toHaveAttribute('loading', 'lazy')
+  expect(screen.getByRole('button', { name: /收藏文章/ })).toBeVisible()
   expect([...card.querySelectorAll('mark')].map(mark => mark.textContent)).toEqual(['[BOSS]', '[Boss]'])
-  rerender(<BlogItem post={{ ...post, password: 'protected' }} keyword='[boss]' />)
-  expect(card.querySelector('.journal-cover,.journal-card-excerpt')).toBeNull()
+  rerender(<ArticleResults posts={[{ ...post, password: 'protected' }]} keyword='[boss]' />)
+  expect(card.querySelector('img')).toBeNull()
+  expect(card).not.toHaveTextContent('房间')
 })
 
 test('keeps the tag filters while changing the shared home and topic preference', () => {

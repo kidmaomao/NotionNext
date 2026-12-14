@@ -1,6 +1,7 @@
 const CONFIG = {
 
   SIMPLE_LOGO_IMG: '/Logo.webp',
+  SIMPLE_BLOG_HOME: true, // 关闭后恢复原分组首页
   SIMPLE_TOP_BAR: true, // 显示顶栏
   SIMPLE_TOP_BAR_CONTENT: process.env.NEXT_PUBLIC_THEME_SIMPLE_TOP_TIPS || '',
   SIMPLE_LOGO_DESCRIPTION: process.env.NEXT_PUBLIC_THEME_SIMPLE_LOGO_DESCRIPTION || '<div>洛奇死忠<br/>/情报贩子<br/>/知识分享</div>',

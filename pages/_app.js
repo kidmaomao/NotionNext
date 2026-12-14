@@ -108,17 +108,19 @@ const MyApp = ({ Component, pageProps }) => {
   )
 
   const enableClerk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+  const dockListWidget =
+    theme === 'simple' && /^\/(tag|category|search)(\/|$)/.test(route.pathname)
   const content = Component.standalone ? (
     <Component {...pageProps} />
   ) : (
     <AppErrorBoundary>
       <GlobalContextProvider {...pageProps}>
-        <GLayout {...pageProps}>
+        <GLayout {...pageProps} navWidget={dockListWidget && <NogiWikiWidget docked />}>
           <SEO {...pageProps} />
           <Component {...pageProps} />
         </GLayout>
         <ExternalPlugins {...pageProps} />
-        <NogiWikiWidget />
+        {!dockListWidget && !(theme === 'simple' && pageProps.homeSections?.feed) && <NogiWikiWidget />}
       </GlobalContextProvider>
     </AppErrorBoundary>
   )

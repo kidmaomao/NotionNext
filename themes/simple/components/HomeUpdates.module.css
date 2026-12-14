@@ -1,0 +1,125 @@
+.updates {
+  --note-color: #326388;
+  --note-fill: #f6fbff;
+  --notice-color: #87501a;
+  --notice-fill: #fff0ce;
+  display: grid;
+  gap: 14px;
+  max-width: var(--simple-article-width);
+  margin: 16px auto 0;
+  line-height: 1.55;
+}
+:global(.dark) .updates {
+  --note-color: #a1d7ff;
+  --note-fill: #243444;
+  --notice-color: #ffd695;
+  --notice-fill: #493827;
+}
+.updates[data-pair] {grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);}
+.moment, .notice {
+  padding: 15px 22px;
+  border-radius: 18px;
+  border: 1px solid var(--journal-rim);
+  box-shadow: var(--journal-shadow);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.moment {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(105deg, var(--note-fill), var(--simple-card));
+}
+.moment header, .links, .links a, .moment h2, .notice strong {
+  display: flex;
+  align-items: center;
+}
+.moment header {gap: 12px; flex-wrap: wrap;}
+.moment h2, .notice strong {gap: 6px; font-size: 16px; font-weight: 700; white-space: nowrap;}
+.moment h2 {color: var(--note-color);}
+.moment strong {font-size: 16px; font-weight: 650; line-height: 1.25; padding-left: 13px; border-left: 1px solid var(--simple-border);}
+.links, .moment time {font-size: 13px; color: var(--muted); white-space: nowrap;}
+.links {margin-left: auto; gap: 12px;}
+.links a {gap: 2px;}
+.links a:hover {color: var(--note-color);}
+.moment p, .checklist, .notice span {font-size: 15px; color:var(--simple-text); line-height: 1.6;}
+.moment p {margin: 0; white-space: pre-line;}
+.checklist {display: grid; margin: 0; padding: 0; gap: 3px 18px; list-style: none;}
+.checklist li {padding-left: 1.42em; position: relative;}
+.checklist span {position: absolute; left: 0; font-weight: 600; color: var(--note-color);}
+.notice {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 7px;
+  background: linear-gradient(107deg, color-mix(in srgb, var(--notice-fill) 34%, var(--simple-card-solid)), var(--notice-fill));
+  padding-right: clamp(101px,8.8vw,132px);
+  text-align: left;
+  color: var(--notice-color);
+  min-height: 100px;
+}
+.notice img {
+  width: clamp(76px,6.8vw,96px);
+  position: absolute;
+  top: 50%;
+  right: 5%;
+  transform: translateY(-50%);
+  filter: drop-shadow(2px 6px 5px #a25b1933);
+}
+.notice:hover strong, .notice:focus-visible strong {text-decoration: underline; text-underline-offset: 4px;}
+.dialog {position: fixed; inset: 0; margin: auto; width: min(94vw,700px); max-height: 85dvh; overflow: hidden; background: var(--simple-card-solid); color: var(--ink); border-radius: 20px; padding: 0;}
+.dialog::backdrop {background: #131a2970; backdrop-filter: blur(4px);}
+.dialog > div {padding: 0 clamp(4px,2vw,16px) 20px; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain;}
+.dialog > div > button {position: sticky; top: 14px; margin: 0 4px -34px auto; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--simple-faint);}
+.dialog > div > button:hover {color: var(--note-color);}
+@media (min-width: 901px) {
+  .checklist {display: flex; flex-wrap: wrap;}
+  .notice span {text-wrap: balance;}
+}
+@media (max-width: 1360px), (max-height: 850px) {
+  .updates {margin-top: 12px;}
+  .moment,.notice {padding: 9px 17px;}
+  .moment {gap: 5px;}
+  .moment p,.checklist,.notice span {font-size: 14px; line-height: 1.5;}
+  .notice {padding-right: 98px; min-height: 86px;}
+  .notice img {right: 4%; width: 74px;}
+}
+@media (max-width: 1119px) {
+  .notice {padding-right: 82px;}
+  .notice img {width: 60px;}
+}
+@media (max-width: 900px) {
+  .updates, .updates[data-pair] {grid-template-columns: minmax(0,1fr); gap: 7px; margin-top: 10px;}
+  .moment, .notice {border-radius: 14px;}
+  .moment {padding: 12px 15px; gap: 7px;}
+  .moment header {gap: 6px 10px;}
+  .moment h2, .moment strong {font-size: 15px;}
+  .moment strong {padding-left: 10px;}
+  .links, .moment time {font-size: 12px;}
+  .notice {min-height: 44px; padding: 10px 14px 10px 50px; flex-direction: row; align-items: center; gap: 12px; justify-content: flex-start;}
+  .notice img {width: 33px; left: 10px; top: 50%; transform: translateY(-50%);}
+  .notice strong {font-size: 14px;}
+  .notice strong svg {position: absolute; right: 12px;}
+  .notice span {padding-right: 16px; font-size: 13px;}
+}
+@media (max-width: 520px) {
+  .moment {padding: 11px 12px;}
+  .moment p, .checklist {font-size: 13px; line-height: 1.55;}
+  .checklist {gap: 2px;}
+  .moment header {gap: 5px 8px;}
+  .moment h2, .moment strong {font-size: 14px;}
+  .moment h2 {gap: 4px;}
+  .moment strong {padding-left: 8px;}
+  .moment time {font-size: 11px;}
+  .links {font-size: 11px; gap: 7px;}
+  .notice {padding: 9px 10px 9px 43px; gap: 7px;}
+  .notice img {width: 29px; left: 8px;}
+  .notice strong {font-size: 13px;}
+  .notice span {font-size: 12px;}
+}
+@media (max-width: 374px) {
+  .moment header:has(strong) time {display: none;}
+}

@@ -6,6 +6,7 @@ import { useGlobal } from '@/lib/global'
 import { publicationDay } from '@/lib/site/typedCollections'
 import CONFIG from '../config'
 import { simpleCategoryHref } from '../homepage'
+import ArticleBookmark from './ArticleBookmark'
 
 export default function ArticleInfo({ post }) {
   const { locale } = useGlobal()
@@ -46,6 +47,9 @@ export default function ArticleInfo({ post }) {
               #{tag}
             </SmartLink>
           ))}
+          {post.type === 'Post' && post.href && siteConfig('SIMPLE_BLOG_HOME', CONFIG.SIMPLE_BLOG_HOME) && (
+            <ArticleBookmark post={post} />
+          )}
           {post.type === 'Post' &&
             (siteConfig('ANALYTICS_SELF_HOSTED_ENABLE', false) ? (
               <ArticleViewCount postId={post.id} />

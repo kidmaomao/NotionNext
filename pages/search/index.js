@@ -2,7 +2,7 @@ import BLOG from '@/blog.config'
 import { siteConfig } from '@/lib/config'
 import { cleanPostSummaries, fetchGlobalAllData } from '@/lib/db/SiteDataApi'
 import {
-  matchesTitleOrTag,
+  searchTitles,
   searchableArticles,
   searchKeyword
 } from '@/lib/site/articleSearch'
@@ -17,10 +17,7 @@ import { useRouter } from 'next/router'
 const Search = props => {
   const router = useRouter()
   const keyword = searchKeyword(router.query.s)
-  const term = keyword.toLowerCase()
-  const posts = keyword
-    ? props.posts.filter(post => matchesTitleOrTag(post, term))
-    : []
+  const posts = keyword ? searchTitles(props.posts, keyword) : []
 
   const theme = siteConfig('THEME', BLOG.THEME, props.NOTION_CONFIG)
   return (

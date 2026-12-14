@@ -1,8 +1,6 @@
 import { siteConfig } from '@/lib/config'
 import { useEffect, useRef, useState } from 'react'
-import { BlogItem } from './BlogItem'
-import ArticleRows from './ArticleRows'
-import { toPostLink } from '../homepage'
+import { ArticleResults } from './ArticleList'
 
 export default function BlogListScroll({
   posts,
@@ -26,17 +24,11 @@ export default function BlogListScroll({
   }, [hasMore, perPage])
   return (
     <>
-      {textView ? (
-        <ArticleRows posts={posts.slice(0, limit).map(toPostLink)} />
-      ) : (
-        <ul className='journal-topic-grid'>
-          {posts.slice(0, limit).map(post => (
-            <li key={post.id || post.href}>
-              <BlogItem post={post} keyword={keyword} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ArticleResults
+        posts={posts.slice(0, limit)}
+        textView={textView}
+        keyword={keyword}
+      />
       {hasMore && (
         <div className='journal-list-pager'>
           <button

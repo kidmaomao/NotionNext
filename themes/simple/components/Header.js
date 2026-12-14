@@ -65,7 +65,7 @@ function HomeCover({ siteInfo, moment, lite }) {
       }, 4200)
     }
     return () => clearTimeout(auto.current)
-  }, [moment?.anchor, lite])
+  }, [moment, lite])
 
   useEffect(() => {
     if (!showNote || reading) return
@@ -163,7 +163,7 @@ export default function Header({ siteInfo, homeSections, compact, lite }) {
       <HomeCover
         key={homeSections.latestMoment?.anchor || 'profile'}
         siteInfo={siteInfo}
-        moment={homeSections.latestMoment}
+        moment={homeSections.feed ? null : homeSections.latestMoment}
         lite={lite}
       />
     )

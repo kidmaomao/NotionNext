@@ -7,7 +7,15 @@ import {
 } from '@/lib/site/typedCollections'
 
 const navigationOrder = ['攻略', '汇总', '心得', '情报', '活动', '其他']
-const homepageOrder = ['情报', '汇总', '心得', '攻略', '活动', '其他', '消费']
+export const homepageOrder = [
+  '情报',
+  '汇总',
+  '心得',
+  '攻略',
+  '活动',
+  '其他',
+  '消费'
+]
 export const postsPerSection = 5
 
 export function sortSimpleCategories(categories, order = navigationOrder) {
@@ -26,15 +34,15 @@ export function simpleCategoryHref(name) {
 
 export function buildSimpleTopicPosts(allPages) {
   const posts = getPublishedTypedPages({ allPages, type: 'Post' })
-  return sortTypedPagesByPublishDate(posts).map(post => ({
-    ...toArticleCard(post),
-    category: post.category || '',
-    tags: post.tags || []
-  }))
+  return sortTypedPagesByPublishDate(posts).map(toFeedArticle)
 }
 
 export function toPostLink(post) {
-  return { href: post.href, title: post.title ?? '', date: publicationDay(post) }
+  return {
+    href: post.href,
+    title: post.title ?? '',
+    date: publicationDay(post)
+  }
 }
 
 export function toArticleCard(post) {
@@ -83,6 +91,44 @@ export function buildSimpleMoments(publishedPosts) {
     )
 }
 
+function latestSimpleMoment(moments, now) {
+  return (
+    buildSimpleMoments(moments).find(
+      note =>
+        !note.end ||
+        Date.parse(note.end.slice(0, 10) + 'T23:59:59.999+08:00') >= now
+    ) || null
+  )
+}
+
+export function toFeedArticle(post) {
+  const { cover } = toArticleCard(post)
+  const summary =
+    !post.password && typeof post.summary === 'string'
+      ? post.summary
+          .trim()
+          .replace(/^\d{4}-\d{1,2}-\d{1,2}\s+/, '')
+          .slice(0, 100)
+      : ''
+  return {
+    ...toPostLink(post),
+    ...(post.id && { id: post.id }),
+    category: post.category || '未分类',
+    tags: post.tags || [],
+    ...(summary && !post.title?.includes(summary) && { summary }),
+    edited: new Date(post.lastEditedDate).getTime() || 0,
+    ...(post.pinned === true && { pinned: true }),
+    ...(!post.password && post.pageIcon && { icon: post.pageIcon }),
+    ...(cover && { cover })
+  }
+}
+
+export function buildBlogHome(posts, moments, now = Date.now()) {
+  // Build the index before pagination, without loading article bodies.
+  const feed = sortTypedPagesByPublishDate(posts).map(toFeedArticle)
+  return { feed, latestMoment: latestSimpleMoment(moments, now) }
+}
+
 export function buildSimpleHomepage(
   publishedPosts,
   categoryOptions,
@@ -96,12 +142,7 @@ export function buildSimpleHomepage(
   )
   const pinnedPosts = []
   const uncategorized = []
-  const latestMoment =
-    buildSimpleMoments(publishedPosts).find(
-      note =>
-        !note.end ||
-        Date.parse(note.end.slice(0, 10) + 'T23:59:59.999+08:00') >= now
-    ) || null
+  const latestMoment = latestSimpleMoment(publishedPosts, now)
 
   for (const post of orderedPosts) {
     if (post.pinned === true) pinnedPosts.push(toPostLink(post))

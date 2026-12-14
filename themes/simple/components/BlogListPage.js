@@ -3,9 +3,7 @@ import SmartLink from '@/components/SmartLink'
 import { siteConfig } from '@/lib/config'
 import { useRouter } from 'next/router'
 import CONFIG from '../config'
-import { BlogItem } from './BlogItem'
-import ArticleRows from './ArticleRows'
-import { toPostLink } from '../homepage'
+import { ArticleResults } from './ArticleList'
 
 export default function BlogListPage({
   posts,
@@ -29,19 +27,17 @@ export default function BlogListPage({
   const ads = siteConfig('SIMPLE_POST_AD_ENABLE', false, CONFIG)
   return (
     <>
-      {textView ? (
-        <ArticleRows posts={posts.map(toPostLink)} />
-      ) : (
-        <ul className='journal-topic-grid'>
-          {posts.map((post, index) => (
-            <li key={post.id || post.href}>
-              {ads && (index + 1) % 3 === 0 && <AdSlot type='in-article' />}
-              {ads && index === 3 && <AdSlot type='flow' />}
-              <BlogItem post={post} keyword={keyword} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ArticleResults
+        posts={posts}
+        textView={textView}
+        keyword={keyword}
+        renderAd={index => {
+          if (!ads) return null
+          if ((index + 1) % 3 === 0) return <AdSlot type='in-article' />
+          if (index === 3) return <AdSlot type='flow' />
+          return null
+        }}
+      />
       {totalPages > 1 && (
         <nav className='journal-list-pager' aria-label='文章分页'>
           {current > 1 && (

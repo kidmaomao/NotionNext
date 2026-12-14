@@ -455,3 +455,28 @@
     animation: none;
   }
 }
+
+/* Keep the assistant in the blog header, clear of article titles. */
+.widget[data-docked] {
+  position: relative;
+  inset: auto;
+}
+.widget[data-docked] .launcher {
+  width: 40px;
+  height: 40px;
+}
+.widget[data-docked] .panel {
+  position: fixed;
+  top: calc(var(--bar, 64px) + 4px);
+  right: max(16px, (100vw - var(--max, 1120px)) / 2);
+  height: min(560px, 100dvh - var(--bar, 64px) - 20px);
+  min-height: 0;
+  margin: 0;
+}
+.widget[data-docked] .tooltip {
+  top: 44px;
+  right: 0;
+}
+.widget[data-docked]:has(.panel) .tooltip {
+  display: none;
+}

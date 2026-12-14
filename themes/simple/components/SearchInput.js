@@ -1,4 +1,5 @@
 import { useRouter } from 'next/router'
+import { searchHref } from '@/lib/site/articleSearch'
 
 export default function SearchInput({
   keyword = '',
@@ -14,12 +15,7 @@ export default function SearchInput({
     const value = s.value.trim()
     if (!value) return
 
-    const segment = /^\.{1,2}$/.test(value)
-      ? `%20${value}`
-      : encodeURIComponent(value)
-    router.push(
-      `/search/${segment}${scope.value === 'content' ? '/content' : ''}`
-    )
+    router.push(searchHref(value, scope.value === 'content'))
     onSearch?.()
   }
   return (

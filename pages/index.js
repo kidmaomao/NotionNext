@@ -16,7 +16,8 @@ import { checkDataFromAlgolia } from '@/lib/plugins/algolia'
 import pLimit from 'p-limit'
 import { adapterNotionBlockMap } from '@/lib/utils/notion.util'
 import { getPublishedTypedPages } from '@/lib/site/typedCollections'
-import { buildSimpleHomepage, getMomentCommentProvider } from '@/themes/simple/homepage'
+import { buildSimpleHomepage, buildBlogHome, getMomentCommentProvider } from '@/themes/simple/homepage'
+import SIMPLE from '@/themes/simple/config'
 import { readMomentPreview } from '@/lib/site/momentPreview'
 
 /**
@@ -72,14 +73,17 @@ export async function getStaticProps(req) {
 
   if (typeof theme === 'string' && theme.split(',')[0].trim() === 'simple') {
     const moments = getPublishedTypedPages({ allPages: props.allPages, type: 'Moment' })
-    props.homeSections = buildSimpleHomepage([...props.posts, ...moments], props.categoryOptions)
+    const useBlogHome = siteConfig('SIMPLE_BLOG_HOME', SIMPLE.SIMPLE_BLOG_HOME, props.NOTION_CONFIG)
+    props.homeSections = useBlogHome
+      ? buildBlogHome(props.posts, moments)
+      : buildSimpleHomepage([...props.posts, ...moments], props.categoryOptions)
     const note = props.homeSections.latestMoment
     if (note) {
       note.comments = note.comments && Boolean(getMomentCommentProvider(props.NOTION_CONFIG))
       const source = moments.find(post => post.href === note.href)
-      if (!source?.summary?.trim()) {
+      if (useBlogHome || !source?.summary?.trim()) {
         const preview = await readMomentPreview(note, source, props.allPages)
-        note.text = preview.text.slice(0, 240)
+        note.text = useBlogHome ? preview.text : preview.text.slice(0, 240)
       }
     }
   }

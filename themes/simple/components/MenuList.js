@@ -6,13 +6,20 @@ import { useRouter } from 'next/router'
 import { useEffect, useRef } from 'react'
 import CONFIG from '../config'
 
-function withoutCategoryOverview(links) {
+function visibleMenuLinks(links) {
   return links.flatMap(link => {
+    const path = link?.href?.split(/[?#]/)[0].replace(/\/$/, '')
+    if (
+      !link ||
+      path === '/archive' ||
+      path === '/category' ||
+      ['按时间看', '文章分类'].includes((link.name || link.title || '').trim())
+    )
+      return []
     const subMenus = link?.subMenus
-    if (!subMenus?.length) return link?.href === '/category' ? [] : [link]
+    if (!subMenus?.length) return [link]
 
-    const remaining = subMenus.filter(item => item.href !== '/category')
-    if (remaining.length === subMenus.length) return [link]
+    const remaining = visibleMenuLinks(subMenus)
     if (remaining.length === 0) return []
 
     const [tag] = remaining
@@ -103,19 +110,17 @@ export const MenuList = ({ customNav, customMenu }) => {
     },
     ...(customNav || [])
   ]
-  const links = withoutCategoryOverview(
+  const links = visibleMenuLinks(
     (siteConfig('CUSTOM_MENU') ? customMenu : defaults) || []
   ).filter(link => link?.show)
   const primary = [
     { href: '/', name: '首页', icon: 'fas fa-home' },
     { href: '/tag', name: '文章标签', icon: 'fas fa-tag' },
-    { href: '/say', name: '说说', icon: 'far fa-comment-dots' },
-    { href: '/archive', name: '按时间看', icon: 'far fa-clock' }
+    { href: '/say', name: '说说', icon: 'far fa-comment-dots' }
   ].map(link => ({
     ...link,
     ...(links.find(item => item.href === link.href && !item.subMenus?.length) ||
-      {}),
-    ...(link.href === '/archive' ? { name: '按时间看' } : {})
+      {})
   }))
   const others = links.filter(
     link =>
@@ -132,12 +137,17 @@ export const MenuList = ({ customNav, customMenu }) => {
         {entries(primary)}
         <div className='journal-nav-extra'>{entries(others.slice(0, 5))}</div>
         {others.length > 0 && (
-          <details className='journal-nav-group journal-nav-overflow' data-extra={others.length > 5 || undefined}>
+          <details
+            className='journal-nav-group journal-nav-overflow'
+            data-extra={others.length > 5 || undefined}
+          >
             <summary>
               更多 <span aria-hidden='true'>⌄</span>
             </summary>
             <div className='journal-nav-popover'>
-              <div className='journal-nav-compact-only'>{entries(others.slice(0, 5))}</div>
+              <div className='journal-nav-compact-only'>
+                {entries(others.slice(0, 5))}
+              </div>
               {entries(others.slice(5))}
             </div>
           </details>
