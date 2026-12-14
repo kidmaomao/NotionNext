@@ -19,7 +19,6 @@
 }
 @media (min-width: 666px) {
   .page:global(#theme-simple) :global(header.h-80.simple-home-header)::before {background-position: 50% 24%;}
-  .page:global(#theme-simple) :global(.journal-hero-profile) {margin-left: 11%;}
   .page:global(#theme-simple) :global(header.h-80.simple-home-header .font-light),
   .page:global(#theme-simple) :global(header.h-80.simple-home-header .text-xs) {color: var(--simple-text) !important; font-weight: 500;}
 }
