@@ -1644,7 +1644,7 @@ const Style = () => {
   #theme-simple .journal-reading .notion-simple-table:has(tr > :nth-child(5)) :is(td,th) { min-width: 6rem; }
   #theme-simple .journal-reading .notion-simple-table :is(td,th) { padding: 8px 12px; }
   #theme-simple .journal-reading .notion-asset-wrapper-image { max-width: 100%; margin-inline: auto; }
-  #theme-simple .journal-reading .notion-asset-wrapper-image img { max-width: 100%; }
+  #theme-simple .journal-reading .notion-asset-wrapper-image img { width: auto; max-width: 100%; }
   #theme-simple .journal-archive, #theme-simple .journal-topics { width: min(100%,63rem); margin: 0 auto; }
   #theme-simple .journal-archive-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 0 0 22px; }
   #theme-simple :is(.journal-archive,.journal-topics) h1 { font-size: clamp(1.65rem,3vw,2.4rem); line-height: 1.3; font-weight: 740; color: var(--simple-text); }
