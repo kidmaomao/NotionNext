@@ -1,6 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import NogiWikiWidget from '../NogiWikiWidget'
 
+// Use the real image loader so the test catches a return to /_next/image.
+jest.unmock('next/image')
+
+test.each([true, false])(
+  'loads the transparent sheep directly (docked: %s)',
+  docked => {
+    render(<NogiWikiWidget docked={docked} />)
+    const launcher = screen.getByRole('button', { name: '打开洛奇百科助手' })
+    const icon = launcher.querySelector('img')
+    expect(icon).toHaveAttribute('src', '/images/nogi-wiki-sheep-256.webp')
+    expect(icon).not.toHaveAttribute('srcset')
+  }
+)
+
 test('opens as a query window, displays candidates, pages, and safe sources', async () => {
   fetch.mockResolvedValueOnce({
     ok: true,

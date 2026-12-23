@@ -563,12 +563,12 @@ export default function NogiWikiWidget({ docked = false }) {
         aria-controls='nogi-wiki-panel'
         onClick={() => (open ? close() : setOpen(true))}
       >
+        {/* JPEG conversion would turn the sheep's outline into a square. */}
         <Image
-          src='/images/nogi-wiki-sheep.webp'
+          src='/images/nogi-wiki-sheep-256.webp'
           width={88}
           height={88}
-          sizes='(max-width: 640px) 64px, 88px'
-          quality={90}
+          unoptimized
           alt=''
           draggable='false'
         />
