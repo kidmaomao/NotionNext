@@ -3,6 +3,7 @@ import { clearDataCache } from '@/lib/cache/cache_manager'
 import {
   collectRevalidationPaths,
   normalizeRevalidationPath,
+  refreshRelatedPages,
   revalidatePaths
 } from '@/lib/server/revalidation'
 
@@ -35,6 +36,31 @@ export default async function handler(req, res) {
     return res.status(401).json({ ok: false, message: 'Unauthorized' })
 
   const { path, paths, all, invalidateData, batchSize = 25 } = req.body || {}
+  const { postId = req.body?.data?.id, related = postId !== undefined } =
+    req.body || {}
+  if (
+    postId !== undefined &&
+    (typeof postId !== 'string' ||
+      !/^(?:[a-f\d]{32}|[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})$/i.test(
+        postId
+      ))
+  ) {
+    return res
+      .status(400)
+      .json({ ok: false, message: 'Invalid Notion page ID' })
+  }
+  if (
+    typeof related !== 'boolean' ||
+    (postId && !related) ||
+    (related &&
+      (all ||
+        invalidateData === false ||
+        (!postId && path === undefined && paths === undefined)))
+  ) {
+    return res
+      .status(400)
+      .json({ ok: false, message: 'Invalid related page request' })
+  }
   if (all !== undefined && typeof all !== 'boolean')
     return res.status(400).json({ ok: false, message: 'all must be a boolean' })
   if (invalidateData !== undefined && typeof invalidateData !== 'boolean')
@@ -53,14 +79,14 @@ export default async function handler(req, res) {
   const requested =
     paths === undefined
       ? path === undefined
-        ? all
+        ? all || related
           ? []
           : ['/']
         : [path]
       : paths
   if (
     !Array.isArray(requested) ||
-    (!requested.length && !all) ||
+    (!requested.length && !all && !postId) ||
     requested.length > 500
   ) {
     return res
@@ -78,9 +104,13 @@ export default async function handler(req, res) {
     const deadline = Date.now() + 45000
     // Keep old slugs in the plan so removed pages are regenerated to a 404.
     const previousPaths = all ? await collectRevalidationPaths() : []
-    const stores = all || invalidateData ? await clearDataCache() : []
+    const update = related
+      ? await refreshRelatedPages(postId, normalized)
+      : null
+    const stores =
+      update?.stores ?? (all || invalidateData ? await clearDataCache() : [])
     const currentPaths = all ? await collectRevalidationPaths() : []
-    const targetPaths = [
+    const targetPaths = update?.paths ?? [
       ...new Set(
         all ? [...previousPaths, ...currentPaths, ...normalized] : normalized
       )

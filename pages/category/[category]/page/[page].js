@@ -1,3 +1,4 @@
+import { pageResult } from '@/lib/server/pagePolicy'
 import BLOG from '@/blog.config'
 import { siteConfig } from '@/lib/config'
 import { fetchGlobalAllData } from '@/lib/db/SiteDataApi'
@@ -14,9 +15,9 @@ export default function Category(props) {
   return <DynamicLayout theme={theme} layoutName='LayoutPostList' {...props} />
 }
 
-export async function getStaticProps({ params: { category, page } }) {
+export async function getStaticProps({ params: { category, page }, locale }) {
   const from = 'category-page-props'
-  let props = await fetchGlobalAllData({ from })
+  let props = await fetchGlobalAllData({ from, locale })
 
   // 过滤状态类型
   props.posts = props.allPages
@@ -36,16 +37,7 @@ export async function getStaticProps({ params: { category, page } }) {
 
   props = { ...props, category, page }
 
-  return {
-    props,
-    revalidate: process.env.EXPORT
-      ? undefined
-      : siteConfig(
-          'NEXT_REVALIDATE_SECOND',
-          BLOG.NEXT_REVALIDATE_SECOND,
-          props.NOTION_CONFIG
-        )
-  }
+  return pageResult(props, 'topic')
 }
 
 export async function getStaticPaths() {

@@ -1,3 +1,4 @@
+import { pageResult } from '@/lib/server/pagePolicy'
 import BLOG from '@/blog.config'
 import { siteConfig } from '@/lib/config'
 import { fetchGlobalAllData } from '@/lib/db/SiteDataApi'
@@ -23,14 +24,5 @@ export async function getStaticProps({ locale }) {
     props.topicPosts = buildSimpleTopicPosts(props.allPages)
   }
   delete props.allPages
-  return {
-    props,
-    revalidate: process.env.EXPORT
-      ? undefined
-      : siteConfig(
-          'NEXT_REVALIDATE_SECOND',
-          BLOG.NEXT_REVALIDATE_SECOND,
-          props.NOTION_CONFIG
-        )
-  }
+  return pageResult(props, 'topic')
 }

@@ -99,6 +99,23 @@ beforeEach(() => {
   fetchNotionPageBlocks.mockImplementation(() => Promise.resolve(body()))
 })
 
+it('handles date-only moments and exposes the next scheduled catalog change', async () => {
+  getOrSetDataWithCache
+    .mockImplementationOnce((key, load) => load())
+    .mockResolvedValueOnce({
+      NOTION_CONFIG: { POST_SCHEDULE_PUBLISH: true },
+      tagOptions: [],
+      allPages: [
+        { type: 'Moment', status: 'Published', date: { start_date: '2020-01-01', start_time: '' } },
+        { type: 'Post', status: 'Published', date: { start_date: '2099-01-01', start_time: '' } },
+        { type: 'Post', status: 'Published', date: { end_date: '2020-01-02', end_time: '' } }
+      ]
+    })
+  const data = await fetchGlobalAllData({ locale: 'zh-CN' })
+  expect(data.allPages.map(p => p.status)).toEqual(['Published', 'Invisible', 'Invisible'])
+  expect(data.__nextPublication).toBe(Date.parse('2099-01-01T00:00:00+08:00'))
+})
+
 it.each([undefined, 'wrong password'])(
   'never fetches or serializes protected body without a valid password (%s)',
   async password => {

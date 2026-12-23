@@ -80,6 +80,28 @@ describe('fetchNotionPageBlocks page mention hydration', () => {
     notionAPI.getSignedFileUrls.mockReset()
   })
 
+  it('renews a cover and a body image without replacing their attachment identifiers', async () => {
+    const expiry = Date.now() + 3600000
+    const cover = 'attachment:one:cover.png'
+    const image = 'attachment:two:detail.gif'
+    const urls = ['cover.png', 'detail.gif'].map(
+      name => 'https://file.notion.so/f/f/space/id/' + name + '?expirationTimestamp=' + expiry
+    )
+    getOrSetDataWithCache.mockResolvedValue({
+      block: {
+        page: { value: { id: 'page', type: 'page', format: { page_cover: cover } } },
+        image: { value: { id: 'image', type: 'image', properties: { source: [[image]] } } }
+      },
+      signed_urls: { page: 'https://file.notion.so/f/f/space/id/cover.png?expirationTimestamp=1' }
+    })
+    notionAPI.getSignedFileUrls.mockResolvedValue({ signedUrls: urls })
+    const result = await fetchNotionPageBlocks('page', 'test')
+    expect(result.signed_urls).toEqual({ page: urls[0], image: urls[1] })
+    expect(result.block.page.value.format.page_cover).toBe(cover)
+    expect(result.block.image.value.properties.source[0][0]).toBe(image)
+    expect(hasExpiredSignedUrls(result)).toBe(false)
+  })
+
   it('hydrates a missing page mention record from the batch response', async () => {
     getOrSetDataWithCache.mockResolvedValue(createArticleRecordMap())
     notionAPI.getBlocks.mockResolvedValue({
@@ -411,6 +433,15 @@ describe('formatNotionBlock', () => {
     })
 
     expect(formatted.pdf.value.properties.source[0][0]).toBe(url)
+  })
+
+  it('does not try to renew stable attachment and proxied image URLs', () => {
+    expect(hasExpiredSignedUrls({
+      signed_urls: {
+        image: 'https://www.notion.so/image/attachment%3Aid%3Aimage.png?table=block&id=image',
+        file: 'https://notion.so/signed/example.pdf?table=block&id=file'
+      }
+    })).toBe(false)
   })
 
   it('detects expired cached Notion signed URLs', () => {

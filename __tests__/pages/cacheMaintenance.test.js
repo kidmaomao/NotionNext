@@ -4,10 +4,14 @@ import revalidateHandler, {
   config as revalidateConfig
 } from '@/pages/api/revalidate'
 import { clearDataCache } from '@/lib/cache/cache_manager'
+import { fetchGlobalAllData, getCachedPages } from '@/lib/db/SiteDataApi'
 import { collectRevalidationPaths } from '@/lib/server/revalidation'
 jest.mock('@/blog.config', () => ({}))
 jest.mock('@/lib/cache/cache_manager', () => ({ clearDataCache: jest.fn() }))
-jest.mock('@/lib/db/SiteDataApi', () => ({ fetchGlobalAllData: jest.fn() }))
+jest.mock('@/lib/db/SiteDataApi', () => ({
+  fetchGlobalAllData: jest.fn(),
+  getCachedPages: jest.fn()
+}))
 jest.mock('@/lib/server/revalidation', () => ({
   ...jest.requireActual('@/lib/server/revalidation'),
   collectRevalidationPaths: jest.fn()
@@ -33,6 +37,97 @@ beforeEach(() => {
   process.env.REVALIDATION_TOKEN = 'fixture-token'
   clearDataCache.mockResolvedValue(['file', 'memory'])
   collectRevalidationPaths.mockReset()
+  getCachedPages.mockReset().mockResolvedValue([])
+  fetchGlobalAllData.mockReset().mockResolvedValue({ allPages: [] })
+})
+const postId = '12345678-1234-4234-8234-123456789abc'
+async function update(body, token = 'fixture-token') {
+  const response = res()
+  await revalidateHandler(
+    { method: 'POST', headers: { authorization: 'Bearer ' + token }, body },
+    response
+  )
+  return response
+}
+it('targets the previous and current routes on edit without rebuilding unrelated articles', async () => {
+  const post = {
+    id: postId,
+    type: 'Post',
+    slug: 'article/old',
+    category: '活动',
+    tags: ['old']
+  }
+  getCachedPages.mockResolvedValueOnce([post])
+  fetchGlobalAllData.mockResolvedValueOnce({
+    allPages: [
+      {
+        ...post,
+        slug: 'article/new',
+        href: '/article/new',
+        category: ['汇总'],
+        tags: ['new', 'new']
+      },
+      { ...post, id: 'unrelated', slug: 'article/unrelated' }
+    ]
+  })
+  const response = await update({ data: { id: postId.replace(/-/g, '') } })
+  expect(response.code).toBe(200)
+  expect(response.body.stores).toEqual(['catalog'])
+  expect(getCachedPages.mock.invocationCallOrder[0]).toBeLessThan(
+    fetchGlobalAllData.mock.invocationCallOrder[0]
+  )
+  expect(fetchGlobalAllData).toHaveBeenCalledWith(
+    expect.objectContaining({
+      refreshCatalog: true,
+      requireAvailableData: true
+    })
+  )
+  expect(response.revalidate.mock.calls.flat()).toEqual([
+    '/article/old',
+    '/article/new',
+    '/',
+    '/archive',
+    '/search',
+    '/tag',
+    '/category',
+    '/tag/old',
+    '/category/' + encodeURIComponent('活动'),
+    '/tag/new',
+    '/category/' + encodeURIComponent('汇总')
+  ])
+  expect(collectRevalidationPaths).not.toHaveBeenCalled()
+})
+it('refreshes a published article by path, an unpublished post by ID, and a standalone UUID', async () => {
+  const post = { id: postId, slug: 'article/published', tags: ['test'] }
+  fetchGlobalAllData.mockResolvedValueOnce({ allPages: [post] })
+  const published = await update({ path: '/article/published', related: true })
+  expect(published.revalidate).toHaveBeenCalledWith('/tag/test')
+  getCachedPages.mockResolvedValueOnce([post])
+  const removed = await update({ postId })
+  expect(removed.revalidate).toHaveBeenCalledWith('/article/published')
+  const child = await update({ postId })
+  expect(child.revalidate).toHaveBeenCalledWith('/' + postId.replace(/-/g, ''))
+})
+it('validates updates before reading or invalidating the catalog', async () => {
+  expect((await update({ postId }, 'wrong')).code).toBe(401)
+  for (const invalid of [
+    { postId: 'bad' },
+    { postId: null },
+    { related: true },
+    { postId, all: true },
+    { related: true, path: '/api/cache' },
+    { postId, invalidateData: false }
+  ]) {
+    expect((await update(invalid)).code).toBe(400)
+  }
+  expect(fetchGlobalAllData).not.toHaveBeenCalled()
+  expect(getCachedPages).not.toHaveBeenCalled()
+})
+it('does not regenerate from an unavailable catalog', async () => {
+  fetchGlobalAllData.mockRejectedValueOnce(new Error('offline'))
+  const response = await update({ postId })
+  expect(response.code).toBe(503)
+  expect(response.revalidate).not.toHaveBeenCalled()
 })
 it('disables unauthenticated cache maintenance when no token is configured', async () => {
   const response = res()

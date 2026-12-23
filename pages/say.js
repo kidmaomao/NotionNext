@@ -1,5 +1,4 @@
-import BLOG from '@/blog.config'
-import { siteConfig } from '@/lib/config'
+import { pageResult } from '@/lib/server/pagePolicy'
 import { fetchGlobalAllData } from '@/lib/db/SiteDataApi'
 import { getPublishedTypedPages } from '@/lib/site/typedCollections'
 import { readMomentPreview } from '@/lib/site/momentPreview'
@@ -148,14 +147,5 @@ export async function getStaticProps({ locale }) {
     )
   )
   delete props.allPages
-  return {
-    props,
-    revalidate: process.env.EXPORT
-      ? undefined
-      : siteConfig(
-          'NEXT_REVALIDATE_SECOND',
-          BLOG.NEXT_REVALIDATE_SECOND,
-          props.NOTION_CONFIG
-        )
-  }
+  return pageResult(props, 'feed')
 }

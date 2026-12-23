@@ -1,3 +1,4 @@
+import { pageResult } from '@/lib/server/pagePolicy'
 import BLOG from '@/blog.config'
 import { siteConfig } from '@/lib/config'
 import { fetchGlobalAllData } from '@/lib/db/SiteDataApi'
@@ -50,16 +51,7 @@ export async function getStaticProps({ params: { category }, locale }) {
 
   props = { ...props, category }
 
-  return {
-    props,
-    revalidate: process.env.EXPORT
-      ? undefined
-      : siteConfig(
-          'NEXT_REVALIDATE_SECOND',
-          BLOG.NEXT_REVALIDATE_SECOND,
-          props.NOTION_CONFIG
-        )
-  }
+  return pageResult(props, 'topic')
 }
 
 export async function getStaticPaths() {

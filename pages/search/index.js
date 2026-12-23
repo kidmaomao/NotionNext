@@ -1,3 +1,4 @@
+import { pageResult } from '@/lib/server/pagePolicy'
 import BLOG from '@/blog.config'
 import { siteConfig } from '@/lib/config'
 import { cleanPostSummaries, fetchGlobalAllData } from '@/lib/db/SiteDataApi'
@@ -44,16 +45,7 @@ export async function getStaticProps({ locale }) {
   const { allPages } = props
   props.posts = cleanPostSummaries(searchableArticles(allPages))
   delete props.allPages
-  return {
-    props,
-    revalidate: process.env.EXPORT
-      ? undefined
-      : siteConfig(
-          'NEXT_REVALIDATE_SECOND',
-          BLOG.NEXT_REVALIDATE_SECOND,
-          props.NOTION_CONFIG
-        )
-  }
+  return pageResult(props, 'feed')
 }
 
 export default Search

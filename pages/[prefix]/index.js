@@ -1,3 +1,4 @@
+import { pageResult } from '@/lib/server/pagePolicy'
 import BLOG from '@/blog.config'
 import useNotification from '@/components/Notification'
 import TechGrow from '@/components/TechGrow'
@@ -11,9 +12,6 @@ import { DynamicLayout } from '@/themes/theme'
 import { useRouter } from 'next/router'
 import PropTypes from 'prop-types'
 import { getStaticPathsBase } from '@/lib/build/staticPaths'
-import { isExport } from '@/lib/utils/buildMode'
-
-const isStaticExport = process.env.EXPORT === 'true'
 
 /**
  * 根据notion的slug访问页面
@@ -73,17 +71,7 @@ export async function getStaticProps({ params: { prefix }, locale, revalidateRea
     revalidateReason,
   })
 
-  return {
-    props,
-    revalidate: isStaticExport
-      ? undefined
-      : siteConfig(
-        'NEXT_REVALIDATE_SECOND',
-        BLOG.NEXT_REVALIDATE_SECOND,
-        props.NOTION_CONFIG
-      ),
-    notFound: !props.post
-  }
+  return { ...pageResult(props, 'article'), notFound: !props.post }
 }
 
 export default Slug

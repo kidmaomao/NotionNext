@@ -1,3 +1,4 @@
+import { pageResult } from '@/lib/server/pagePolicy'
 import { getPublicPostBlockMap } from '@/lib/utils/publicPost'
 import BLOG from '@/blog.config'
 import { siteConfig } from '@/lib/config'
@@ -151,16 +152,7 @@ export async function getStaticProps(req) {
   props.latestPosts = cleanPostSummaries(props.latestPosts)
   delete props.allPages
 
-  return {
-    props,
-    revalidate: process.env.EXPORT
-      ? undefined
-      : siteConfig(
-          'NEXT_REVALIDATE_SECOND',
-          BLOG.NEXT_REVALIDATE_SECOND,
-          props.NOTION_CONFIG
-        )
-  }
+  return pageResult(props, 'feed')
 }
 
 export default Index
